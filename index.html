@@ -347,9 +347,9 @@
       <div class="control-group">
         <div class="control-label">
           <span>Износ ЦПГ (кольца и цилиндры)</span>
-          <span id="wearLabel">3% (Норма)</span>
+          <span id="wearLabel">3.0% (11.2 бар)</span>
         </div>
-        <input type="range" id="wearSlider" min="0" max="100" value="3">
+        <input type="range" id="wearSlider" min="0" max="100" step="0.5" value="3">
       </div>
 
       <div class="control-group">
@@ -388,7 +388,7 @@
         <div id="wearDesc">Цилиндро-поршневая группа в хорошем состоянии. Компрессия в норме, угар масла минимальный, тяга соответствует паспортным 72 л.с.</div>
         <div style="background:#f8fafc; border:1px solid #e6eaf0; border-radius:8px; padding:10px; font-size:0.82rem; color:var(--muted);">
           <strong>Влияние износа ЦПГ:</strong><br>
-          &bull; 0–25%: штатная компрессия (10.5–12.0 бар), ровный холостой ход.<br>
+          &bull; 0–25%: штатная компрессия (10.5–11.5 бар), ровный холостой ход.<br>
           &bull; 26–60%: падение тяги на 10–25%, сизый дымок при перегазовке.<br>
           &bull; 61–100%: прорыв газов в картер, троение на ХХ, густой сизый дым, падение компрессии ниже 7.5 бар.
         </div>
@@ -399,20 +399,19 @@
 
 <script>
 (() => {
-  // Параметры ВАЗ-2106 (ВАЗ-2103 1.5L, 72 л.с. при 5400 об/мин, 106 Н·м при 3400 об/мин)
   const MAX_RPM = 6500;
   const IDLE_RPM = 850;
   const GEAR_RATIOS = { '-1': -3.53, '0': 0, '1': 3.67, '2': 2.10, '3': 1.36, '4': 1.00 };
   const FINAL_DRIVE = 4.10;
-  const TIRE_CIRCUMFERENCE = 1.84; // м (175/70 R13)
-  const FIRING_OFFSETS = [0, 540, 180, 360]; // Порядок работы 1-3-4-2 (в градусах КВ)
+  const TIRE_CIRCUMFERENCE = 1.84;
+  const FIRING_OFFSETS = [0, 540, 180, 360];
 
   let running = false;
   let rpm = 0;
   let targetThrottle = 0;
   let throttle = 0;
   let gear = 0;
-  let wear = 3;
+  let wear = 3.0;
   let volume = 0.8;
   let coolantTemp = 85;
   let oilTemp = 89;
@@ -423,7 +422,6 @@
   let smokeParticles = [];
   let lastTime = performance.now();
 
-  // DOM элементы
   const engineCanvas = document.getElementById('engineCanvas');
   const eCtx = engineCanvas.getContext('2d');
   const dynoCanvas = document.getElementById('dynoCanvas');
@@ -455,10 +453,20 @@
   const diagCode = document.getElementById('diagCode');
   const startBtn = document.getElementById('startBtn');
 
-  // Web Audio API синтезатор звука ВАЗ-2106
+  // Аудио-синтезатор характерного звука классического мотора ВАЗ-2106 (цепь ГРМ, клапаны, выхлоп 1-3-4-2)
   let audioCtx = null;
-  let osc1 = null, osc2 = null, subOsc = null, noiseNode = null;
-  let masterGain = null, filterNode = null, noiseGain = null;
+  let masterGain = null;
+  let engineBus = null;
+  let exhaustFilter = null;
+  let primaryOsc = null;
+  let subBassOsc = null;
+  let harmonicOsc = null;
+  let chainNoise = null;
+  let chainGain = null;
+  let intakeNoise = null;
+  let intakeFilter = null;
+  let intakeGain = null;
+  let pulsePhase = 0;
 
   function initAudio() {
     if (audioCtx) return;
@@ -468,83 +476,132 @@
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0;
 
-    filterNode = audioCtx.createBiquadFilter();
-    filterNode.type = 'lowpass';
-    filterNode.frequency.value = 180;
-    filterNode.Q.value = 3.2;
+    engineBus = audioCtx.createGain();
+    engineBus.gain.value = 0.7;
 
-    osc1 = audioCtx.createOscillator();
-    osc1.type = 'sawtooth';
-    osc1.frequency.value = 30;
+    // Резонансный фильтр выхлопной системы "Жигулей"
+    exhaustFilter = audioCtx.createBiquadFilter();
+    exhaustFilter.type = 'lowpass';
+    exhaustFilter.frequency.value = 210;
+    exhaustFilter.Q.value = 4.2;
 
-    osc2 = audioCtx.createOscillator();
-    osc2.type = 'triangle';
-    osc2.frequency.value = 60;
+    // Основной тон вспышек (порядок 1-3-4-2)
+    primaryOsc = audioCtx.createOscillator();
+    primaryOsc.type = 'sawtooth';
+    primaryOsc.frequency.value = 28;
 
-    subOsc = audioCtx.createOscillator();
-    subOsc.type = 'sine';
-    subOsc.frequency.value = 15;
+    // Глубокий бас блока цилиндров и глушителя
+    subBassOsc = audioCtx.createOscillator();
+    subBassOsc.type = 'triangle';
+    subBassOsc.frequency.value = 14;
 
-    // Шум впуска/карбюратора и износа
+    // Обертон распредвала и рокеров ГРМ
+    harmonicOsc = audioCtx.createOscillator();
+    harmonicOsc.type = 'square';
+    harmonicOsc.frequency.value = 56;
+
+    const harmonicGain = audioCtx.createGain();
+    harmonicGain.gain.value = 0.14;
+
+    // Генератор шума для цепи ГРМ и впуска карбюратора
     const bufferSize = audioCtx.sampleRate * 2;
     const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
 
-    noiseNode = audioCtx.createBufferSource();
-    noiseNode.buffer = noiseBuffer;
-    noiseNode.loop = true;
+    // Характерный шелест двухрядной цепи ГРМ и клапанов
+    chainNoise = audioCtx.createBufferSource();
+    chainNoise.buffer = noiseBuffer;
+    chainNoise.loop = true;
 
-    const noiseFilter = audioCtx.createBiquadFilter();
-    noiseFilter.type = 'bandpass';
-    noiseFilter.frequency.value = 450;
+    const chainFilter = audioCtx.createBiquadFilter();
+    chainFilter.type = 'bandpass';
+    chainFilter.frequency.value = 1850;
+    chainFilter.Q.value = 2.5;
 
-    noiseGain = audioCtx.createGain();
-    noiseGain.gain.value = 0.02;
+    chainGain = audioCtx.createGain();
+    chainGain.gain.value = 0.035;
 
-    osc1.connect(filterNode);
-    osc2.connect(filterNode);
-    subOsc.connect(filterNode);
-    noiseNode.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(filterNode);
+    // Шипение впуска карбюратора ("Озон" / "Солекс")
+    intakeNoise = audioCtx.createBufferSource();
+    intakeNoise.buffer = noiseBuffer;
+    intakeNoise.loop = true;
 
-    filterNode.connect(masterGain);
+    intakeFilter = audioCtx.createBiquadFilter();
+    intakeFilter.type = 'bandpass';
+    intakeFilter.frequency.value = 520;
+    intakeFilter.Q.value = 1.8;
+
+    intakeGain = audioCtx.createGain();
+    intakeGain.gain.value = 0.02;
+
+    // Коммутация
+    primaryOsc.connect(exhaustFilter);
+    subBassOsc.connect(exhaustFilter);
+    harmonicOsc.connect(harmonicGain);
+    harmonicGain.connect(exhaustFilter);
+
+    chainNoise.connect(chainFilter);
+    chainFilter.connect(chainGain);
+    chainGain.connect(engineBus);
+
+    intakeNoise.connect(intakeFilter);
+    intakeFilter.connect(intakeGain);
+    intakeGain.connect(engineBus);
+
+    exhaustFilter.connect(engineBus);
+    engineBus.connect(masterGain);
     masterGain.connect(audioCtx.destination);
 
-    osc1.start();
-    osc2.start();
-    subOsc.start();
-    noiseNode.start();
+    primaryOsc.start();
+    subBassOsc.start();
+    harmonicOsc.start();
+    chainNoise.start();
+    intakeNoise.start();
   }
 
-  function updateAudio() {
+  function updateAudio(dt) {
     if (!audioCtx || !masterGain) return;
     if (!running || rpm < 150) {
       masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
       return;
     }
-    const baseFreq = (rpm / 60) * 2; // 2 вспышки за оборот КВ для 4-цил. мотора
-    const misfire = wear > 65 ? (Math.sin(performance.now() * 0.03) * (wear - 65) * 0.08) : 0;
-    osc1.frequency.setTargetAtTime(baseFreq + misfire, audioCtx.currentTime, 0.03);
-    osc2.frequency.setTargetAtTime(baseFreq * 2, audioCtx.currentTime, 0.03);
-    subOsc.frequency.setTargetAtTime(baseFreq * 0.5, audioCtx.currentTime, 0.03);
 
-    const cutoff = 130 + (rpm / MAX_RPM) * 650 + throttle * 420;
-    filterNode.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.04);
+    // Частота вспышек 4-цилиндрового 4-тактного двигателя (2 вспышки за 1 оборот КВ)
+    const firingFreq = (rpm / 60) * 2;
+    pulsePhase += firingFreq * dt * Math.PI * 2;
 
-    const rattle = 0.015 + throttle * 0.05 + (wear / 100) * 0.07;
-    noiseGain.gain.setTargetAtTime(rattle, audioCtx.currentTime, 0.05);
+    // Пульсация выхлопа, характерная для классического резонатора ВАЗ-2106
+    const burble = Math.sin(pulsePhase) * 1.4;
+    const misfire = wear > 60 ? (Math.sin(pulsePhase * 0.25) * ((wear - 60) / 40) * 4.5) : 0;
 
-    const gainLevel = volume * (0.14 + (rpm / MAX_RPM) * 0.16 + throttle * 0.08);
-    masterGain.gain.setTargetAtTime(gainLevel, audioCtx.currentTime, 0.05);
+    primaryOsc.frequency.setTargetAtTime(Math.max(12, firingFreq + burble + misfire), audioCtx.currentTime, 0.02);
+    subBassOsc.frequency.setTargetAtTime(Math.max(8, firingFreq * 0.5), audioCtx.currentTime, 0.025);
+    harmonicOsc.frequency.setTargetAtTime(Math.max(20, firingFreq * 2 + burble * 0.5), audioCtx.currentTime, 0.02);
+
+    // Открытие дросселя раскрывает басовитый рык впуска и выхлопа
+    const cutoff = 165 + (rpm / MAX_RPM) * 580 + throttle * 490;
+    exhaustFilter.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.03);
+    exhaustFilter.Q.setTargetAtTime(4.2 - throttle * 1.4, audioCtx.currentTime, 0.04);
+
+    // Громкость цепи ГРМ и впуска карбюратора
+    const chainVol = 0.025 + (rpm / MAX_RPM) * 0.055 + (wear / 100) * 0.03;
+    chainGain.gain.setTargetAtTime(chainVol, audioCtx.currentTime, 0.04);
+
+    const intakeVol = 0.015 + throttle * 0.095 + (rpm / MAX_RPM) * 0.03;
+    intakeGain.gain.setTargetAtTime(intakeVol, audioCtx.currentTime, 0.03);
+    intakeFilter.frequency.setTargetAtTime(420 + throttle * 650 + (rpm / MAX_RPM) * 400, audioCtx.currentTime, 0.04);
+
+    const gainLevel = volume * (0.18 + (rpm / MAX_RPM) * 0.16 + throttle * 0.10);
+    masterGain.gain.setTargetAtTime(gainLevel, audioCtx.currentTime, 0.04);
   }
 
-  // Кривая крутящего момента ВАЗ-2106 1.5L
   function getTorqueCurve(r) {
     if (r < 600) return 0;
     const peakRpm = 3400;
-    const maxNm = 106 * (1 - (wear / 100) * 0.38); // Падение момента при износе ЦПГ
+    const maxNm = 106 * (1 - (wear / 100) * 0.38);
     const norm = (r - peakRpm) / 2600;
     let torque = maxNm * (1 - 0.36 * norm * norm);
     if (r < 1200) torque *= (r / 1200);
@@ -578,15 +635,9 @@
   });
 
   function updateWearUI() {
-    const compression = (11.8 - (wear / 100) * 5.2).toFixed(1);
+    const compression = (11.4 - (wear / 100) * 5.0).toFixed(1);
     compVal.textContent = `${compression} бар`;
-
-    let stateText = 'Норма';
-    if (wear > 70) stateText = 'Критический износ';
-    else if (wear > 40) stateText = 'Повышенный износ';
-    else if (wear > 20) stateText = 'Умеренный износ';
-
-    wearLabel.textContent = `${wear}% (${stateText})`;
+    wearLabel.textContent = `${wear.toFixed(1)}% (${compression} бар)`;
 
     if (wear >= 65) {
       checkBadge.classList.add('check-on');
@@ -604,7 +655,7 @@
   }
 
   wearSlider.addEventListener('input', (e) => {
-    wear = parseInt(e.target.value, 10);
+    wear = parseFloat(e.target.value);
     updateWearUI();
   });
 
@@ -645,7 +696,6 @@
     }
   });
 
-  // Отрисовка 4 цилиндров (КШМ)
   function drawEngine() {
     const w = engineCanvas.width;
     const h = engineCanvas.height;
@@ -666,7 +716,6 @@
       const cycleAngle = (crankAngle + FIRING_OFFSETS[i]) % 720;
       const rad = (cycleAngle * Math.PI) / 180;
 
-      // Определение такта
       let strokeColor = '#e2e8f0';
       let strokeName = 'СТОП';
       if (running) {
@@ -676,24 +725,20 @@
         else { strokeColor = 'rgba(100, 116, 139, 0.28)'; strokeName = 'ВЫПУСК'; }
       }
 
-      // Кинематика КШМ
       const pinX = cx + Math.sin(rad) * crankR;
       const pinY = crankY - Math.cos(rad) * crankR;
       const dy = Math.sqrt(Math.max(0, rodL * rodL - Math.pow(pinX - cx, 2)));
       const wristY = pinY - dy;
       const pistonTop = wristY - 22;
 
-      // Камера сгорания (заливка такта)
       eCtx.fillStyle = strokeColor;
       eCtx.fillRect(cx - cylW / 2, topY, cylW, Math.max(8, pistonTop - topY));
 
-      // Прорыв газов в картер при высоком износе
       if (running && wear > 35 && cycleAngle >= 180 && cycleAngle < 540) {
         eCtx.fillStyle = `rgba(120, 130, 145, ${(wear / 100) * 0.45})`;
         eCtx.fillRect(cx - cylW / 2 + 2, pistonTop + 28, cylW - 4, 24);
       }
 
-      // Вспышка искры свечи в ВМТ рабочего хода
       if (running && cycleAngle >= 355 && cycleAngle <= 385) {
         eCtx.fillStyle = '#ffeb3b';
         eCtx.beginPath();
@@ -701,16 +746,13 @@
         eCtx.fill();
       }
 
-      // Стенки цилиндра
       eCtx.strokeStyle = wear > 60 ? '#b91c1c' : '#475569';
       eCtx.lineWidth = 3;
       eCtx.strokeRect(cx - cylW / 2, topY, cylW, cylH);
 
-      // Клапаны (Впуск слева, Выпуск справа)
       const intakeOpen = running && cycleAngle < 180 ? Math.sin((cycleAngle / 180) * Math.PI) * 7 : 0;
       const exhaustOpen = running && cycleAngle >= 540 ? Math.sin(((cycleAngle - 540) / 180) * Math.PI) * 7 : 0;
 
-      // Впускной клапан
       eCtx.strokeStyle = '#2563eb';
       eCtx.lineWidth = 2.5;
       eCtx.beginPath();
@@ -720,7 +762,6 @@
       eCtx.lineTo(cx - 8, topY + 2 + intakeOpen);
       eCtx.stroke();
 
-      // Выпускной клапан
       eCtx.strokeStyle = '#64748b';
       eCtx.beginPath();
       eCtx.moveTo(cx + 16, topY - 12 + exhaustOpen);
@@ -729,11 +770,9 @@
       eCtx.lineTo(cx + 24, topY + 2 + exhaustOpen);
       eCtx.stroke();
 
-      // Свеча зажигания по центру
       eCtx.fillStyle = '#334155';
       eCtx.fillRect(cx - 3, topY - 14, 6, 15);
 
-      // Шатун
       eCtx.strokeStyle = '#64748b';
       eCtx.lineWidth = 7;
       eCtx.lineCap = 'round';
@@ -742,7 +781,6 @@
       eCtx.lineTo(pinX, pinY);
       eCtx.stroke();
 
-      // Поршень
       const pistonGrad = eCtx.createLinearGradient(cx - cylW / 2, 0, cx + cylW / 2, 0);
       pistonGrad.addColorStop(0, '#94a3b8');
       pistonGrad.addColorStop(0.5, '#e2e8f0');
@@ -753,7 +791,6 @@
       eCtx.lineWidth = 1.5;
       eCtx.strokeRect(cx - cylW / 2 + 2, pistonTop, cylW - 4, 34);
 
-      // Поршневые кольца (темнеют при износе)
       eCtx.strokeStyle = wear > 50 ? '#dc2626' : '#1e293b';
       eCtx.lineWidth = 1.5;
       for (let rIdx = 0; rIdx < 3; rIdx++) {
@@ -763,7 +800,6 @@
         eCtx.stroke();
       }
 
-      // Противовес и шейка коленвала
       eCtx.strokeStyle = '#cbd5e1';
       eCtx.lineWidth = 2;
       eCtx.beginPath();
@@ -787,7 +823,6 @@
       eCtx.arc(pinX, pinY, 4.5, 0, Math.PI * 2);
       eCtx.fill();
 
-      // Подписи цилиндров
       eCtx.fillStyle = '#1e293b';
       eCtx.font = 'bold 12px sans-serif';
       eCtx.textAlign = 'center';
@@ -798,7 +833,6 @@
     }
   }
 
-  // Отрисовка графика ВСХ
   function drawDyno() {
     const w = dynoCanvas.width;
     const h = dynoCanvas.height;
@@ -808,7 +842,6 @@
     const gw = w - padL - padR;
     const gh = h - padT - padB;
 
-    // Сетка
     dCtx.strokeStyle = '#e2e8f0';
     dCtx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
@@ -819,7 +852,6 @@
       dCtx.stroke();
     }
 
-    // Оси X (RPM)
     dCtx.fillStyle = '#64748b';
     dCtx.font = '10px sans-serif';
     dCtx.textAlign = 'center';
@@ -828,7 +860,6 @@
       dCtx.fillText(`${r}`, x, h - 8);
     }
 
-    // Кривая момента (синяя)
     dCtx.strokeStyle = '#1976d2';
     dCtx.lineWidth = 2.2;
     dCtx.beginPath();
@@ -840,7 +871,6 @@
     }
     dCtx.stroke();
 
-    // Кривая мощности (красная)
     dCtx.strokeStyle = '#d93829';
     dCtx.lineWidth = 2.2;
     dCtx.beginPath();
@@ -853,7 +883,6 @@
     }
     dCtx.stroke();
 
-    // Текущая точка RPM
     if (running && rpm >= 800) {
       const curX = padL + ((rpm - 800) / (MAX_RPM - 800)) * gw;
       dCtx.strokeStyle = '#0f172a';
@@ -866,25 +895,21 @@
     }
   }
 
-  // Отрисовка 2D-модели белого ВАЗ-2106
   function drawCar(speedKmh, dt) {
     const w = carCanvas.width;
     const h = carCanvas.height;
     cCtx.clearRect(0, 0, w, h);
 
-    // Небо и фон
     const skyGrad = cCtx.createLinearGradient(0, 0, 0, h - 42);
     skyGrad.addColorStop(0, '#eef4fa');
     skyGrad.addColorStop(1, '#f8fafc');
     cCtx.fillStyle = skyGrad;
     cCtx.fillRect(0, 0, w, h - 42);
 
-    // Дорога
     const roadY = h - 42;
     cCtx.fillStyle = '#334155';
     cCtx.fillRect(0, roadY, w, 42);
 
-    // Разметка дороги
     const speedPx = speedKmh * 6.5;
     roadOffset = (roadOffset + speedPx * dt) % 90;
     cCtx.fillStyle = '#cbd5e1';
@@ -892,7 +917,6 @@
       cCtx.fillRect(x, roadY + 18, 48, 4);
     }
 
-    // Обновление выхлопных частиц
     const exhaustX = w * 0.5 - 218;
     const exhaustY = roadY - 22;
     if (running && Math.random() < (0.25 + throttle * 0.6 + (wear / 100) * 0.5)) {
@@ -926,7 +950,6 @@
       }
     }
 
-    // Координаты кузова белого ВАЗ-2106 (профиль вправо)
     const cx = w * 0.5;
     const bounce = running ? Math.sin(performance.now() * (0.02 + rpm * 0.00002)) * (0.8 + (wear / 100) * 1.4) : 0;
     const pitch = (throttle - 0.2) * (gear !== 0 ? -0.012 : 0);
@@ -935,13 +958,11 @@
     cCtx.translate(cx, roadY - 30 + bounce);
     cCtx.rotate(pitch);
 
-    // Тень под днищем
     cCtx.fillStyle = 'rgba(15, 23, 42, 0.35)';
     cCtx.beginPath();
     cCtx.ellipse(0, 26, 215, 9, 0, 0, Math.PI * 2);
     cCtx.fill();
 
-    // Выхлопная труба
     cCtx.strokeStyle = '#64748b';
     cCtx.lineWidth = 5;
     cCtx.beginPath();
@@ -949,29 +970,27 @@
     cCtx.lineTo(-218, 12);
     cCtx.stroke();
 
-    // Нижняя часть кузова (классический трёхобъёмный седан ВАЗ-2106, цвет: Белый 202)
+    // Кузов белого ВАЗ-2106
     cCtx.fillStyle = '#ffffff';
     cCtx.strokeStyle = '#cbd5e1';
     cCtx.lineWidth = 2;
     cCtx.beginPath();
-    cCtx.moveTo(-208, 6);   // Задний фартук
-    cCtx.lineTo(-206, -34); // Задний угол багажника
-    cCtx.lineTo(-125, -36); // Линия багажника
-    cCtx.lineTo(-85, -80);  // Задняя стойка крыши
-    cCtx.lineTo(52, -80);   // Крыша
-    cCtx.lineTo(96, -36);   // Лобовое стекло
-    cCtx.lineTo(206, -32);  // Капот (узнаваемый плоский капот 2106)
-    cCtx.lineTo(210, 6);   // Передняя панель / решётка
+    cCtx.moveTo(-208, 6);
+    cCtx.lineTo(-206, -34);
+    cCtx.lineTo(-125, -36);
+    cCtx.lineTo(-85, -80);
+    cCtx.lineTo(52, -80);
+    cCtx.lineTo(96, -36);
+    cCtx.lineTo(206, -32);
+    cCtx.lineTo(210, 6);
     cCtx.closePath();
     cCtx.fill();
     cCtx.stroke();
 
-    // Остекление салона
     cCtx.fillStyle = '#dbeafe';
     cCtx.strokeStyle = '#64748b';
     cCtx.lineWidth = 1.5;
 
-    // Заднее боковое окно + форточка
     cCtx.beginPath();
     cCtx.moveTo(-114, -39);
     cCtx.lineTo(-81, -73);
@@ -981,7 +1000,6 @@
     cCtx.fill();
     cCtx.stroke();
 
-    // Переднее боковое окно + треугольная форточка ВАЗ-2106
     cCtx.beginPath();
     cCtx.moveTo(-14, -39);
     cCtx.lineTo(-14, -73);
@@ -991,13 +1009,11 @@
     cCtx.fill();
     cCtx.stroke();
 
-    // Стойка треугольной форточки
     cCtx.beginPath();
     cCtx.moveTo(64, -39);
     cCtx.lineTo(56, -63);
     cCtx.stroke();
 
-    // Фирменный хромированный молдинг вдоль всего борта ВАЗ-2106
     cCtx.strokeStyle = '#94a3b8';
     cCtx.lineWidth = 2.5;
     cCtx.beginPath();
@@ -1005,7 +1021,6 @@
     cCtx.lineTo(208, -22);
     cCtx.stroke();
 
-    // Черная полоса внутри молдинга
     cCtx.strokeStyle = '#1e293b';
     cCtx.lineWidth = 1;
     cCtx.beginPath();
@@ -1013,28 +1028,23 @@
     cCtx.lineTo(207, -22);
     cCtx.stroke();
 
-    // Расшивки дверей и дверные ручки
     cCtx.strokeStyle = '#cbd5e1';
     cCtx.lineWidth = 1.2;
     cCtx.strokeRect(-92, -36, 74, 38);
     cCtx.strokeRect(-18, -36, 96, 38);
 
-    // Хромированные ручки дверей
     cCtx.fillStyle = '#94a3b8';
     cCtx.fillRect(-84, -29, 14, 4);
     cCtx.fillRect(-8, -29, 14, 4);
 
-    // Повторитель поворота на переднем крыле
     cCtx.fillStyle = '#f97316';
     cCtx.fillRect(108, -20, 9, 5);
 
-    // Передняя и задняя оптика
-    cCtx.fillStyle = '#ef4444'; // Задний фонарь
+    cCtx.fillStyle = '#ef4444';
     cCtx.fillRect(-209, -31, 6, 14);
-    cCtx.fillStyle = '#fef08a'; // Передняя фара
+    cCtx.fillStyle = '#fef08a';
     cCtx.fillRect(206, -29, 5, 13);
 
-    // Световой пучок фар при заведённом двигателе
     if (running) {
       const beamGrad = cCtx.createLinearGradient(211, -22, 340, -10);
       beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
@@ -1049,23 +1059,20 @@
       cCtx.fill();
     }
 
-    // Хромированные бамперы с чёрными клыками ВАЗ-2106
     cCtx.fillStyle = '#e2e8f0';
     cCtx.strokeStyle = '#64748b';
     cCtx.lineWidth = 1.5;
-    // Задний бампер
     cCtx.fillRect(-218, -4, 24, 9);
     cCtx.strokeRect(-218, -4, 24, 9);
     cCtx.fillStyle = '#1e293b';
     cCtx.fillRect(-216, -7, 6, 15);
-    // Передний бампер
+
     cCtx.fillStyle = '#e2e8f0';
     cCtx.fillRect(194, -4, 24, 9);
     cCtx.strokeRect(194, -4, 24, 9);
     cCtx.fillStyle = '#1e293b';
     cCtx.fillRect(208, -7, 6, 15);
 
-    // Колёсные арки
     const wheelPositions = [-132, 134];
     wheelPositions.forEach(wx => {
       cCtx.fillStyle = '#1e293b';
@@ -1076,8 +1083,7 @@
 
     cCtx.restore();
 
-    // Колёса (штампованные диски ВАЗ-2106 с хромированными колпаками)
-    const wheelLinearSpeed = (speedKmh / 3.6); // м/с
+    const wheelLinearSpeed = (speedKmh / 3.6);
     const wheelRadiusM = TIRE_CIRCUMFERENCE / (2 * Math.PI);
     wheelAngle += (wheelLinearSpeed / wheelRadiusM) * dt;
 
@@ -1089,19 +1095,16 @@
       cCtx.translate(absX, absY);
       cCtx.rotate(wheelAngle);
 
-      // Шина
       cCtx.fillStyle = '#1e293b';
       cCtx.beginPath();
       cCtx.arc(0, 0, 26, 0, Math.PI * 2);
       cCtx.fill();
 
-      // Обод диска
       cCtx.fillStyle = '#cbd5e1';
       cCtx.beginPath();
       cCtx.arc(0, 0, 16, 0, Math.PI * 2);
       cCtx.fill();
 
-      // Вентиляционные отверстия диска
       cCtx.fillStyle = '#334155';
       for (let a = 0; a < 8; a++) {
         const ang = (a * Math.PI) / 4;
@@ -1110,7 +1113,6 @@
         cCtx.fill();
       }
 
-      // Фирменный хромированный колпак ВАЗ-2106
       cCtx.fillStyle = '#f8fafc';
       cCtx.strokeStyle = '#64748b';
       cCtx.lineWidth = 1.5;
@@ -1123,7 +1125,6 @@
     });
   }
 
-  // Главный цикл симуляции
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
@@ -1140,11 +1141,9 @@
       const idleJitter = wear > 55 ? Math.sin(now * 0.025) * (wear - 55) * 2.2 : 0;
       const targetRpm = IDLE_RPM + idleJitter + throttle * (MAX_RPM - IDLE_RPM) * wearLoss;
 
-      // Инерция двигателя выше на передаче
       const inertia = gear === 0 ? 5.5 : 2.1;
       rpm += (targetRpm - rpm) * Math.min(1, dt * inertia);
 
-      // Отсечка (ограничение оборотов)
       if (rpm > 6350) {
         rpm = 6250 + Math.random() * 120;
         cutStatus.textContent = 'Отсечка / Предел!';
@@ -1156,7 +1155,6 @@
 
       carbStatus.textContent = throttle > 0.65 ? 'Карбюратор: 1+2 камеры' : (throttle > 0.05 ? 'Карбюратор: 1-я камера' : 'Карбюратор: ХХ');
 
-      // Температурный режим
       const targetCoolant = 85 + (rpm / MAX_RPM) * 14 + (wear / 100) * 6;
       coolantTemp += (targetCoolant - coolantTemp) * dt * 0.15;
       oilTemp += (coolantTemp + 5 - oilTemp) * dt * 0.12;
@@ -1167,7 +1165,6 @@
       cutStatus.style.color = '#637381';
     }
 
-    // Расчёт скорости, мощности и расхода
     const ratio = GEAR_RATIOS[String(gear)];
     let speedKmh = 0;
     if (ratio !== 0 && rpm > 300) {
@@ -1180,10 +1177,8 @@
     const currentHp = running ? (currentNm * rpm) / 7023 : 0;
     const fuelRate = running ? (0.85 + (rpm / MAX_RPM) * 6.5 + throttle * 9.5 + (wear / 100) * 2.2) : 0;
 
-    // Обновление угла КВ
     crankAngle = (crankAngle + (rpm / 60) * 360 * dt) % 720;
 
-    // Вывод телеметрии
     rpmVal.textContent = `${Math.round(rpm)} об/мин`;
     speedVal.textContent = `${Math.round(Math.abs(speedKmh))} км/ч${gear === -1 && rpm > 300 ? ' (R)' : ''}`;
     fuelVal.textContent = `${fuelRate.toFixed(1)} л/ч`;
@@ -1199,7 +1194,7 @@
     drawEngine();
     drawDyno();
     drawCar(speedKmh, dt);
-    updateAudio();
+    updateAudio(dt);
 
     requestAnimationFrame(loop);
   }
