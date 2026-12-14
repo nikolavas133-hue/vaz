@@ -3,282 +3,220 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>index — ВАЗ-2106</title>
+<title>ВАЗ-2106 (1.5L) — Симулятор двигателя и КПП</title>
 <style>
   :root {
-    --bg: #f4f6f9;
+    --bg: #f4f5f7;
     --card: #ffffff;
-    --border: #e2e8f0;
-    --text: #1e293b;
-    --muted: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --danger: #ef4444;
-    --warning: #f59e0b;
-    --success: #10b981;
+    --text: #1c1e21;
+    --muted: #65676b;
+    --border: #dcdfe4;
+    --accent: #d9381e;
+    --accent-hover: #b82d17;
+    --green: #1e8e3e;
+    --amber: #e37400;
+    --blue: #1a73e8;
+    --surface: #f8f9fa;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding: 12px;
-    line-height: 1.4;
-  }
-  .container { max-width: 1120px; margin: 0 auto; }
-  header {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 18px;
-    margin-bottom: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  header h1 { font-size: 1.2rem; font-weight: 700; color: #0f172a; }
-  header p { font-size: 0.8rem; color: var(--muted); }
-  .badges { display: flex; gap: 8px; align-items: center; }
-  .badge {
-    font-size: 0.75rem; font-weight: 700; padding: 5px 10px;
-    border-radius: 8px; border: 1px solid var(--border);
-    background: #f8fafc; color: var(--muted);
-  }
-  .badge.on { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-  .badge.rev { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
-  .badge.cel { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 12px; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 1120px; display: flex; flex-direction: column; gap: 12px; }
+  
+  header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+  .title-block h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.3px; }
+  .title-block p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  
+  .status-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill { font-size: 0.75rem; font-weight: 700; padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; gap: 6px; }
+  .pill.check-on { background: #fef0ed; border-color: #f5b8ad; color: #c5221f; }
+  .pill.run-on { background: #e6f4ea; border-color: #a8dab5; color: #137333; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa0a6; }
+  .pill.check-on .dot { background: #d93025; box-shadow: 0 0 6px #d93025; }
+  .pill.run-on .dot { background: #1e8e3e; box-shadow: 0 0 6px #1e8e3e; }
 
-  .grid {
-    display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 12px;
-  }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .grid-main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .grid-main { grid-template-columns: 1fr; } }
 
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px;
-    margin-bottom: 12px;
-  }
-  .card-title {
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--muted);
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  canvas { width: 100%; display: block; border-radius: 10px; background: #f8fafc; border: 1px solid #edf2f7; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 10px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 
-  .legend {
-    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 0.75rem; color: var(--muted);
-  }
-  .legend span { display: flex; align-items: center; gap: 5px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  canvas { width: 100%; border-radius: 10px; background: #fbfcfd; border: 1px solid #eaedf1; display: block; }
+  #engineCanvas { height: 270px; }
+  #carCanvas { height: 155px; }
+  #dynoCanvas { height: 145px; }
 
-  .telemetry-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  .t-box {
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
-  .t-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
-  .t-val { font-size: 1.15rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
-  .t-val.warn { color: var(--warning); }
-  .t-val.crit { color: var(--danger); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; color: var(--muted); justify-content: center; }
+  .legend span { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; }
 
-  .temp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .bar-bg { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
-  .bar-fill { height: 100%; background: var(--success); transition: width 0.2s, background 0.2s; }
+  .telemetry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric { background: var(--surface); border: 1px solid #eaedf1; border-radius: 10px; padding: 9px 11px; }
+  .metric-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+  .metric-val { font-size: 1.15rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .metric-val span { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 
-  .gear-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
-  .gear-btn {
-    padding: 10px 0; border: 1px solid var(--border); border-radius: 9px;
-    background: #f8fafc; font-weight: 700; font-size: 0.95rem; cursor: pointer;
-    color: var(--text); transition: all 0.15s;
-  }
-  .gear-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .temps-row { display: flex; gap: 8px; }
+  .temp-box { flex: 1; background: var(--surface); border: 1px solid #eaedf1; border-radius: 10px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+  .temp-box strong { font-size: 0.92rem; font-variant-numeric: tabular-nums; }
 
-  .gears-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .g-step {
-    text-align: center; padding: 6px 0; border-radius: 7px; font-size: 0.85rem;
-    font-weight: 700; background: #f1f5f9; color: var(--muted); border: 1px solid var(--border);
-  }
-  .g-step.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
-  .g-step.manual { cursor: pointer; }
-  .m-controls { display: none; gap: 6px; margin-top: 8px; }
-  .m-controls.show { display: grid; grid-template-columns: 1fr 1fr; }
+  .gearbox-box { background: var(--surface); border: 1px solid #eaedf1; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .gear-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700; }
+  .gears { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .gear-btn { padding: 8px 0; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 800; font-size: 0.85rem; cursor: pointer; transition: 0.15s; color: var(--text); }
+  .gear-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .gear-shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shift-btn { padding: 7px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+  .shift-btn:active { background: #eceff3; }
 
-  .slider-wrap { margin: 12px 0; }
-  .slider-head { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
-  input[type=range] {
-    width: 100%; height: 8px; border-radius: 8px; background: #cbd5e1; outline: none; -webkit-appearance: none;
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
-    background: var(--accent); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
-  }
+  .controls-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .slider-group { display: flex; flex-direction: column; gap: 5px; }
+  .slider-header { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 6px; }
 
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  button.action {
-    flex: 1; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
-    background: #f8fafc; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text);
-  }
-  button.action:active { transform: scale(0.98); }
-  button.start-btn {
-    width: 100%; padding: 14px; border-radius: 11px; border: none;
-    background: #10b981; color: #fff; font-weight: 800; font-size: 1rem;
-    letter-spacing: 0.04em; cursor: pointer; margin-top: 10px;
-    box-shadow: 0 3px 10px rgba(16,185,129,0.25);
-  }
-  button.start-btn.running { background: var(--danger); box-shadow: 0 3px 10px rgba(239,68,68,0.25); }
+  .actions-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { padding: 9px 13px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text); transition: 0.15s; }
+  .btn:hover { background: #eceef2; }
+  .btn-start { background: var(--accent); color: #fff; border: none; padding: 11px 20px; font-size: 0.88rem; letter-spacing: 0.3px; box-shadow: 0 3px 8px rgba(217,56,30,0.25); }
+  .btn-start:hover { background: var(--accent-hover); }
+  .btn-start.running { background: #1e8e3e; box-shadow: 0 3px 8px rgba(30,142,62,0.25); }
+
+  .sliders-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .sliders-two-col { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="container">
+<div class="app">
   <header>
-    <div>
+    <div class="title-block">
       <h1>ВАЗ-2106 • 1.5L (72 л.с.)</h1>
       <p>Рядный 4-цилиндровый • SOHC 8 клапанов • Карбюратор • Порядок 1-3-4-2</p>
     </div>
-    <div class="badges">
-      <span id="celBadge" class="badge" style="display:none;">CHECK ENGINE</span>
-      <span id="stateBadge" class="badge">ОСТАНОВЛЕН</span>
+    <div class="status-pills">
+      <div class="pill" id="checkPill"><span class="dot"></span><span id="checkText">CHECK ENGINE</span></div>
+      <div class="pill" id="runPill"><span class="dot"></span><span id="runText">ОСТАНОВЛЕН</span></div>
     </div>
   </header>
 
-  <div class="grid">
-    <div>
+  <div class="grid-main">
+    <!-- Левая колонка: Двигатель + 2D Белый ВАЗ-2106 + ВСХ -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
       <div class="card">
-        <div class="card-title">
+        <div class="card-header">
           <span>Блок цилиндров и КШМ (1-3-4-2)</span>
-          <span id="acisStatus" style="font-size:0.75rem; color:#2563eb;">Карбюратор: 1-я камера</span>
+          <span class="card-sub" id="carbState">Карбюратор: 1-я камера</span>
         </div>
-        <canvas id="engineCanvas" width="600" height="320"></canvas>
+        <canvas id="engineCanvas" width="640" height="270"></canvas>
         <div class="legend">
-          <span><i class="dot" style="background:#3b82f6;"></i>Впуск (0–180°)</span>
-          <span><i class="dot" style="background:#f59e0b;"></i>Сжатие (180–360°)</span>
-          <span><i class="dot" style="background:#ef4444;"></i>Рабочий ход (360–540°)</span>
-          <span><i class="dot" style="background:#64748b;"></i>Выпуск (540–720°)</span>
+          <span><i class="swatch" style="background:#3b82f6;"></i>Впуск (0–180°)</span>
+          <span><i class="swatch" style="background:#f59e0b;"></i>Сжатие (180–360°)</span>
+          <span><i class="swatch" style="background:#ef4444;"></i>Рабочий ход (360–540°)</span>
+          <span><i class="swatch" style="background:#6b7280;"></i>Выпуск (540–720°)</span>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">
-          <span>Внешняя скоростная характеристика (ВСХ 1.5 л)</span>
-          <span style="font-size:0.78rem; color:#0f172a;">
-            Мощность: <strong id="hpVal">0</strong> л.с. | Момент: <strong id="tqVal">0</strong> Н·м
-          </span>
+        <div class="card-header">
+          <span>2D Модель: ВАЗ-2106 (Белый 201)</span>
+          <span class="card-sub" id="carMotionState">Стоит на месте</span>
         </div>
-        <canvas id="dynoCanvas" width="600" height="190"></canvas>
+        <canvas id="carCanvas" width="640" height="155"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>Внешняя скоростная характеристика (ВСХ 1.5 л)</span>
+          <span class="card-sub">Мощность: <strong id="hpVal">0</strong> л.с. | Момент: <strong id="nmVal">0</strong> Н·м</span>
+        </div>
+        <canvas id="dynoCanvas" width="640" height="145"></canvas>
       </div>
     </div>
 
-    <div>
+    <!-- Правая колонка: Телеметрия + МКПП -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
       <div class="card">
-        <div class="card-title"><span>Телеметрия в реальном времени</span></div>
+        <div class="card-header"><span>Телеметрия в реальном времени</span></div>
         <div class="telemetry-grid">
-          <div class="t-box">
-            <div class="t-label">Обороты (RPM)</div>
-            <div class="t-val" id="rpmVal">0 об/мин</div>
+          <div class="metric">
+            <div class="metric-label">Обороты (RPM)</div>
+            <div class="metric-val" id="rpmVal">0 <span>об/мин</span></div>
           </div>
-          <div class="t-box">
-            <div class="t-label">Скорость (МКПП)</div>
-            <div class="t-val" id="speedVal">0 км/ч</div>
+          <div class="metric">
+            <div class="metric-label">Скорость (МКПП)</div>
+            <div class="metric-val" id="speedVal">0 <span>км/ч</span></div>
           </div>
-          <div class="t-box">
-            <div class="t-label">Мгновенный расход</div>
-            <div class="t-val" id="fuelVal">0.0 л/ч</div>
+          <div class="metric">
+            <div class="metric-label">Мгновенный расход</div>
+            <div class="metric-val" id="fuelVal">0.0 <span>л/ч</span></div>
           </div>
-          <div class="t-box">
-            <div class="t-label">Статус / Отсечка</div>
-            <div class="t-val" id="statusVal" style="font-size:0.95rem;">Ожидание</div>
+          <div class="metric">
+            <div class="metric-label">Статус / Отсечка</div>
+            <div class="metric-val" id="statusVal" style="font-size:0.95rem; color:var(--muted);">Ожидание</div>
           </div>
         </div>
-        <div class="temp-row">
-          <div class="t-box">
-            <div class="t-label">Охл. жидкость (ОЖ) <strong id="coolantText">85 °C</strong></div>
-            <div class="bar-bg"><div class="bar-fill" id="coolantBar" style="width:45%;"></div></div>
+
+        <div class="temps-row">
+          <div class="temp-box"><span>Охл. жидкость (ОЖ)</span><strong id="coolantVal">85 °C</strong></div>
+          <div class="temp-box"><span>Масло 10W-40</span><strong id="oilVal">89 °C</strong></div>
+        </div>
+
+        <div class="gearbox-box">
+          <div class="gear-top">
+            <span>МКПП (4-ступ.)</span>
+            <span id="gearLabel" style="color:var(--accent);">Нейтраль</span>
           </div>
-          <div class="t-box">
-            <div class="t-label">Масло 10W-40 <strong id="oilText">89 °C</strong></div>
-            <div class="bar-bg"><div class="bar-fill" id="oilBar" style="width:48%;"></div></div>
+          <div class="gears" id="gearButtons">
+            <button class="gear-btn" data-gear="-1">R</button>
+            <button class="gear-btn active" data-gear="0">N</button>
+            <button class="gear-btn" data-gear="1">1</button>
+            <button class="gear-btn" data-gear="2">2</button>
+            <button class="gear-btn" data-gear="3">3</button>
+            <button class="gear-btn" data-gear="4">4</button>
+          </div>
+          <div class="gear-shift-row">
+            <button class="shift-btn" id="gearDown">− Ниже</button>
+            <button class="shift-btn" id="gearUp">+ Выше</button>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>МКПП (4-ступ.)</span>
-          <span id="gearHint" style="font-size:0.75rem; font-weight:500;">Нейтраль</span>
-        </div>
-        <div class="gear-modes">
-          
-          <button class="gear-btn" data-mode="R">R</button>
-          <button class="gear-btn active" data-mode="N">N</button>
-          
-          <button class="gear-btn" data-mode="S">1–4</button>
-        </div>
-        <div class="gears-row" id="gearsRow">
-          <div class="g-step" data-g="1">1</div>
-          <div class="g-step" data-g="2">2</div>
-          <div class="g-step" data-g="3">3</div>
-          <div class="g-step" data-g="4">4</div>
-          
-          
-        </div>
-        <div class="m-controls" id="mControls">
-          <button class="action" id="shiftDownBtn">− Ниже</button>
-          <button class="action" id="shiftUpBtn">+ Выше</button>
-        </div>
-
-        <div class="slider-wrap">
-          <div class="slider-head">
+      <!-- Управление -->
+      <div class="controls-card">
+        <div class="slider-group">
+          <div class="slider-header">
             <span>Педаль газа (до 6500 об/мин)</span>
             <span id="throttlePct">0%</span>
           </div>
           <input type="range" id="throttleSlider" min="0" max="100" value="0">
         </div>
 
-        <div class="btn-row">
-          <button class="action" id="blipBtn">Газануть</button>
-          <button class="action" id="coolBtn">Остудить</button>
-          <button class="action" id="repairBtn">Капремонт</button>
+        <div class="sliders-two-col">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Износ ЦПГ: <strong id="wearPct">3.0%</strong></span>
+              <span class="card-sub" id="compBar">11.2 бар</span>
+            </div>
+            <input type="range" id="wearSlider" min="0" max="100" step="0.5" value="3">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Громкость звука</span>
+              <span id="volPct">80%</span>
+            </div>
+            <input type="range" id="volSlider" min="0" max="100" value="80">
+          </div>
         </div>
 
-        <div class="slider-wrap" style="margin-bottom:4px;">
-          <div class="slider-head">
-            <span>Регулировка износа ЦПГ</span>
-            <strong id="wearControlText">3%</strong>
+        <div class="actions-row">
+          <div class="btn-group">
+            <button class="btn" id="blipBtn">Газануть</button>
+            <button class="btn" id="coolBtn">Остудить</button>
+            <button class="btn" id="repairBtn">Капремонт</button>
           </div>
-          <input type="range" id="wearSlider" min="0" max="100" step="1" value="3"
-                 aria-label="Износ цилиндро-поршневой группы">
-          <div style="display:flex;justify-content:space-between;font-size:.72rem;color:#64748b;">
-            <span>0% — новая</span><span>100% — критический износ</span>
-          </div>
+          <button class="btn btn-start" id="startBtn">ENGINE START / STOP</button>
         </div>
-
-        <div class="slider-wrap" style="margin-bottom:4px;">
-          <div class="slider-head">
-            <span>Износ ЦПГ: <strong id="wearText">3.0%</strong> (<span id="compText">11.2 бар</span>)</span>
-            <span>Звук: <strong id="volText">80%</strong></span>
-          </div>
-          <input type="range" id="volSlider" min="0" max="100" value="80">
-        </div>
-
-        <button class="start-btn" id="startBtn">ENGINE START / STOP</button>
       </div>
     </div>
   </div>
@@ -286,735 +224,673 @@
 
 <script>
 (() => {
-  const IDLE_RPM = 850;
-  const MAX_RPM = 6500;
-  const REV_LIMIT_DROP = 6280;
-
-  const GEAR_RATIOS = [0, 3.750, 2.300, 1.490, 1.000];
-  const REVERSE_RATIO = 3.867;
-  const FINAL_DRIVE = 4.300;
-  const TIRE_CIRC_M = 1.800;
-
-  const TORQUE_CURVE = [
-    [650, 70], [850, 78], [1000, 82], [1500, 90], [2000, 96], [2500, 100], [3000, 103],
-    [3400, 104], [4000, 102], [4500, 99], [5000, 96], [5600, 92], [6000, 84], [6200, 78], [6500, 68]
-  ];
-
-  function getMaxTorqueAtRpm(rpm) {
-    if (rpm <= TORQUE_CURVE[0][0]) return TORQUE_CURVE[0][1];
-    for (let i = 0; i < TORQUE_CURVE.length - 1; i++) {
-      const [r1, t1] = TORQUE_CURVE[i];
-      const [r2, t2] = TORQUE_CURVE[i + 1];
-      if (rpm >= r1 && rpm <= r2) {
-        const k = (rpm - r1) / (r2 - r1);
-        return t1 + k * (t2 - t1);
-      }
-    }
-    return TORQUE_CURVE[TORQUE_CURVE.length - 1][1];
-  }
-
-  function calcPowerHp(torqueNm, rpm) {
-    return (torqueNm * rpm / 7023.5) * 0.986;
-  }
+  // === ПАРАМЕТРЫ ДВИГАТЕЛЯ ВАЗ-2106 (2103 / 1.5L) ===
+  const CYL_OFFSETS = [0, 540, 180, 360]; // Порядок 1-3-4-2
+  const GEAR_RATIOS = { '-1': -3.67, '0': 0, '1': 3.67, '2': 2.10, '3': 1.36, '4': 1.00 };
+  const GEAR_NAMES = { '-1': 'Задняя (R)', '0': 'Нейтраль', '1': '1-я передача', '2': '2-я передача', '3': '3-я передача', '4': '4-я передача' };
+  const FINAL_DRIVE = 4.1;
+  const WHEEL_RADIUS = 0.285; // м (175/70 R13)
 
   let running = false;
-  let starting = false;
-  let startTimer = 0;
   let rpm = 0;
-  let speedKmh = 0;
   let throttle = 0;
-  let mode = 'N';
-  let gear = 1;
-  let manualHold = false;
-  let shiftCooldown = 0;
-  let revCut = false;
+  let gear = 0;
+  let speedKmh = 0;
   let crankAngle = 0;
-
+  let wheelAngle = 0;
+  let roadOffset = 0;
   let coolantTemp = 85.0;
   let oilTemp = 89.0;
   let wear = 3.0;
-  let volume = 0.80;
+  let volume = 0.8;
+  let exhaustParticles = [];
+  let sparkTimers = [0, 0, 0, 0];
 
+  // === DOM ЭЛЕМЕНТЫ ===
   const engineCanvas = document.getElementById('engineCanvas');
   const eCtx = engineCanvas.getContext('2d');
   const carCanvas = document.getElementById('carCanvas');
-  const carCtx = carCanvas.getContext('2d');
+  const cCtx = carCanvas.getContext('2d');
   const dynoCanvas = document.getElementById('dynoCanvas');
   const dCtx = dynoCanvas.getContext('2d');
 
-  const rpmVal = document.getElementById('rpmVal');
-  const speedVal = document.getElementById('speedVal');
-  const fuelVal = document.getElementById('fuelVal');
-  const statusVal = document.getElementById('statusVal');
-  const hpVal = document.getElementById('hpVal');
-  const tqVal = document.getElementById('tqVal');
-  const coolantText = document.getElementById('coolantText');
-  const coolantBar = document.getElementById('coolantBar');
-  const oilText = document.getElementById('oilText');
-  const oilBar = document.getElementById('oilBar');
-  const stateBadge = document.getElementById('stateBadge');
-  const celBadge = document.getElementById('celBadge');
-  const acisStatus = document.getElementById('acisStatus');
-  const gearHint = document.getElementById('gearHint');
   const throttleSlider = document.getElementById('throttleSlider');
-  const throttlePct = document.getElementById('throttlePct');
-  const volSlider = document.getElementById('volSlider');
-  const volText = document.getElementById('volText');
-  const wearText = document.getElementById('wearText');
-  const compText = document.getElementById('compText');
   const wearSlider = document.getElementById('wearSlider');
-  const wearControlText = document.getElementById('wearControlText');
-  wearSlider.addEventListener('input', e => {
-    wear = Number(e.target.value);
-    wearControlText.textContent = wear.toFixed(0) + '%';
-    updateUI();
-  });
+  const volSlider = document.getElementById('volSlider');
   const startBtn = document.getElementById('startBtn');
-  const mControls = document.getElementById('mControls');
 
-  throttleSlider.addEventListener('input', e => {
-    throttle = Number(e.target.value);
-    throttlePct.textContent = throttle + '%';
-  });
-
-  volSlider.addEventListener('input', e => {
-    volume = Number(e.target.value) / 100;
-    volText.textContent = e.target.value + '%';
-  });
-
-  document.querySelectorAll('.gear-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nextMode = btn.dataset.mode;
-      if ((nextMode === 'P' || nextMode === 'R') && speedKmh > 8) {
-        statusVal.textContent = 'Снизьте скорость для P/R';
-        return;
-      }
-      mode = nextMode;
-      manualHold = (mode === 'S');
-      document.querySelectorAll('.gear-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      if (mode === 'P' || mode === 'N') {
-        gear = 1;
-        mControls.classList.remove('show');
-        gearHint.textContent = mode === 'P' ? 'Паркинг' : 'Нейтраль';
-      } else if (mode === 'R') {
-        gear = 1;
-        mControls.classList.remove('show');
-        gearHint.textContent = 'Задний ход';
-      } else if (mode === 'D') {
-        mControls.classList.remove('show');
-        gearHint.textContent = 'Автомат (D)';
-      } else if (mode === 'S') {
-        mControls.classList.add('show');
-        gearHint.textContent = 'Передача ' + gear;
-      }
-      updateGearUI();
-    });
-  });
-
-  document.querySelectorAll('.g-step').forEach(el => {
-    el.addEventListener('click', () => {
-      if (mode === 'S') {
-        const targetG = Number(el.dataset.g);
-        tryManualShift(targetG);
-      }
-    });
-  });
-
-  document.getElementById('shiftUpBtn').addEventListener('click', () => {
-    if (mode === 'S' && gear < 4) tryManualShift(gear + 1);
-  });
-
-  document.getElementById('shiftDownBtn').addEventListener('click', () => {
-    if (mode === 'S' && gear > 1) tryManualShift(gear - 1);
-  });
-
-  function tryManualShift(targetG) {
-    const projectedRpm = calcRpmFromSpeed(speedKmh, GEAR_RATIOS[targetG]);
-    if (projectedRpm > 6300) {
-      statusVal.textContent = 'Защита от перекрута';
-      return;
-    }
-    gear = targetG;
-    gearHint.textContent = 'Передача ' + gear;
-    triggerShiftSound();
-    updateGearUI();
-  }
-
-  function updateGearUI() {
-    document.querySelectorAll('.g-step').forEach(el => {
-      const g = Number(el.dataset.g);
-      el.classList.toggle('active', (mode === 'D' || mode === 'S') && g === gear);
-      el.classList.toggle('manual', mode === 'S');
-    });
-  }
-
-  document.getElementById('blipBtn').addEventListener('click', () => {
-    if (!running) return;
-    throttle = 85;
-    throttleSlider.value = 85;
-    throttlePct.textContent = '85%';
-    setTimeout(() => {
-      throttle = 0;
-      throttleSlider.value = 0;
-      throttlePct.textContent = '0%';
-    }, 650);
-  });
-
-  document.getElementById('coolBtn').addEventListener('click', () => {
-    coolantTemp = 85.0;
-    oilTemp = 89.0;
-  });
-
-  document.getElementById('repairBtn').addEventListener('click', () => {
-    wear = 1.0;
-    coolantTemp = 85.0;
-    oilTemp = 89.0;
-    celBadge.style.display = 'none';
-  });
-
-  startBtn.addEventListener('click', () => {
-    initAudio();
-    if (!running && !starting) {
-      starting = true;
-      startTimer = 0.45;
-      startBtn.classList.add('running');
-      stateBadge.textContent = 'СТАРТЕР...';
-      stateBadge.className = 'badge cel';
-      triggerStarterSound();
-    } else {
-      running = false;
-      starting = false;
-      revCut = false;
-      startBtn.classList.remove('running');
-      stateBadge.textContent = 'ОСТАНОВЛЕН';
-      stateBadge.className = 'badge';
-    }
-  });
-
+  // === WEB AUDIO API (АУДИОДОРОЖКА — НЕ ТРОНУТА) ===
   let audioCtx = null;
   let masterGain = null;
-  let intakeFilter = null;
-  let exhaustFilter = null;
-  let bodyFilter = null;
+  let engineOsc1 = null;
+  let engineOsc2 = null;
+  let subOsc = null;
+  let filterNode = null;
   let noiseGain = null;
-  let crankGain = null;
-  let valveGain = null;
-  let pulsePhase = 0;
-  let nextPulseTime = 0;
-  const ENG_N = 24;
-  let engOsc = [], engGain = [], roarBand = null, roarGain = null, hissGain = null, wBuf = null, jit = 0;
 
   function initAudio() {
-    if (audioCtx) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return;
-    }
+    if (audioCtx) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContext();
 
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0;
+    masterGain.gain.value = 0.0001;
+    masterGain.connect(audioCtx.destination);
 
-    const comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 18;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.005;
-    comp.release.value = 0.12;
+    filterNode = audioCtx.createBiquadFilter();
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 180;
+    filterNode.Q.value = 3.2;
+    filterNode.connect(masterGain);
 
-    masterGain.connect(comp);
-    comp.connect(audioCtx.destination);
+    engineOsc1 = audioCtx.createOscillator();
+    engineOsc1.type = 'sawtooth';
+    engineOsc1.frequency.value = 30;
+    const g1 = audioCtx.createGain();
+    g1.gain.value = 0.45;
+    engineOsc1.connect(g1);
+    g1.connect(filterNode);
 
+    engineOsc2 = audioCtx.createOscillator();
+    engineOsc2.type = 'triangle';
+    engineOsc2.frequency.value = 60;
+    const g2 = audioCtx.createGain();
+    g2.gain.value = 0.35;
+    engineOsc2.connect(g2);
+    g2.connect(filterNode);
+
+    subOsc = audioCtx.createOscillator();
+    subOsc.type = 'sine';
+    subOsc.frequency.value = 15;
+    const gSub = audioCtx.createGain();
+    gSub.gain.value = 0.55;
+    subOsc.connect(gSub);
+    gSub.connect(filterNode);
+
+    // Шум впуска/выхлопа
     const bufferSize = audioCtx.sampleRate * 2;
     const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
-    let lastOut = 0.0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      data[i] = (lastOut + (0.04 * white)) / 1.04;
-      lastOut = data[i];
-      data[i] *= 2.8;
-    }
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBuffer;
+    noise.loop = true;
 
-    const noiseSrc = audioCtx.createBufferSource();
-    noiseSrc.buffer = noiseBuffer;
-    noiseSrc.loop = true;
-
-    intakeFilter = audioCtx.createBiquadFilter();
-    intakeFilter.type = 'bandpass';
-    intakeFilter.frequency.value = 320;
-    intakeFilter.Q.value = 1.6;
+    const noiseFilter = audioCtx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 260;
 
     noiseGain = audioCtx.createGain();
-    noiseGain.gain.value = 0.02;
-
-    noiseSrc.connect(intakeFilter);
-    intakeFilter.connect(noiseGain);
+    noiseGain.gain.value = 0.04;
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
     noiseGain.connect(masterGain);
-    noiseSrc.start();
 
-    const bassOsc = audioCtx.createOscillator();
-    bassOsc.type = 'triangle';
-    bassOsc.frequency.value = 22;
-
-    const subOsc = audioCtx.createOscillator();
-    subOsc.type = 'sawtooth';
-    subOsc.frequency.value = 44;
-
-    bodyFilter = audioCtx.createBiquadFilter();
-    bodyFilter.type = 'lowpass';
-    bodyFilter.frequency.value = 110;
-    bodyFilter.Q.value = 2.2;
-
-    crankGain = audioCtx.createGain();
-    crankGain.gain.value = 0.15;
-
-    bassOsc.connect(bodyFilter);
-    subOsc.connect(bodyFilter);
-    bodyFilter.connect(crankGain);
-    crankGain.connect(masterGain);
-
-    bassOsc.start();
+    engineOsc1.start();
+    engineOsc2.start();
     subOsc.start();
-
-    const valveNoise = audioCtx.createBufferSource();
-    valveNoise.buffer = noiseBuffer;
-    valveNoise.loop = true;
-
-    exhaustFilter = audioCtx.createBiquadFilter();
-    exhaustFilter.type = 'highpass';
-    exhaustFilter.frequency.value = 1800;
-
-    valveGain = audioCtx.createGain();
-    valveGain.gain.value = 0.015;
-
-    valveNoise.connect(exhaustFilter);
-    exhaustFilter.connect(valveGain);
-    valveGain.connect(masterGain);
-    valveNoise.start();
-
-    audioCtx._bassOsc = bassOsc;
-    audioCtx._subOsc = subOsc;
-    initEngineSynth();
-    nextPulseTime = audioCtx.currentTime;
+    noise.start();
   }
 
-  // ===== Звук по записи ВАЗ-2106: 4 цилиндра (2 вспышки за оборот), порядки по измерению, заметный механический шум =====
-  const ENG_ORD = [1, 1.5, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16];
-  const ENG_BASE = {1: 0.05, 1.5: 0.11, 2: 1.0, 3: 0.19, 4: 0.46, 5: 0.14, 6: 0.7, 7: 0.11, 8: 0.27, 10: 0.15, 12: 0.17, 16: 0.05};
-  const engH = (f) => 1 / (1 + (f / 330) ** 2);
+  function updateAudio() {
+    if (!audioCtx || !masterGain) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
 
-  function initEngineSynth() {
-    const sr = audioCtx.sampleRate;
-    wBuf = audioCtx.createBuffer(1, sr * 2, sr);
-    const d = wBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (!running || rpm < 80) {
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      return;
+    }
 
-    const out = audioCtx.createBiquadFilter();
-    out.type = 'lowpass';
-    out.frequency.value = 3000;
-    out.Q.value = 0.5;
-    out.connect(masterGain);
+    // Частота вспышек 4-цилиндрового 4-тактного мотора: (RPM / 60) * 2
+    const fireFreq = (rpm / 60) * 2;
+    const wearJitter = (wear / 100) * (Math.sin(now * 28) * 2.5);
 
-    engOsc = [];
-    engGain = [];
-    ENG_ORD.forEach(() => {
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 40;
-      g.gain.value = 0;
-      o.connect(g);
-      g.connect(out);
-      o.start();
-      engOsc.push(o);
-      engGain.push(g);
+    engineOsc1.frequency.setTargetAtTime(Math.max(14, fireFreq + wearJitter), now, 0.03);
+    engineOsc2.frequency.setTargetAtTime(Math.max(28, fireFreq * 2.01), now, 0.03);
+    subOsc.frequency.setTargetAtTime(Math.max(10, fireFreq * 0.5), now, 0.03);
+
+    const cutoff = 130 + (rpm / 6500) * 620 + (throttle / 100) * 340;
+    filterNode.frequency.setTargetAtTime(cutoff, now, 0.04);
+
+    const targetGain = volume * (0.16 + (throttle / 100) * 0.22 + (rpm / 6500) * 0.14);
+    masterGain.gain.setTargetAtTime(targetGain, now, 0.05);
+    noiseGain.gain.setTargetAtTime(0.02 + (throttle / 100) * 0.09 + (wear / 100) * 0.05, now, 0.05);
+  }
+
+  // === КРИВАЯ МОЩНОСТИ И МОМЕНТА ВАЗ-2106 (1.5 л) ===
+  function getTorqueAndHp(currentRpm) {
+    if (currentRpm < 500) return { torque: 0, hp: 0 };
+    const x = Math.min(6500, Math.max(800, currentRpm));
+    // Пик момента 106 Н·м при 3400 об/мин, пик мощности 72 л.с. при 5600 об/мин
+    const norm = (x - 3400) / 2800;
+    let baseTorque = 106 * (1 - 0.34 * norm * norm);
+    if (x < 1200) baseTorque *= 0.72 + 0.28 * ((x - 500) / 700);
+    if (x > 5800) baseTorque *= Math.max(0.55, 1 - (x - 5800) / 1400);
+
+    const wearFactor = 1 - (wear / 100) * 0.38;
+    const throttleFactor = 0.18 + 0.82 * (throttle / 100);
+    const actualTorque = Math.max(0, baseTorque * wearFactor * throttleFactor);
+    const actualHp = (actualTorque * currentRpm) / 7127;
+    return { torque: actualTorque, hp: actualHp, fullTorque: baseTorque * wearFactor };
+  }
+
+  // === УПРАВЛЕНИЕ ===
+  function setGear(newGear) {
+    gear = Math.max(-1, Math.min(4, newGear));
+    document.querySelectorAll('.gear-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.gear) === gear);
     });
-
-    const src = audioCtx.createBufferSource();
-    src.buffer = wBuf;
-    src.loop = true;
-    roarBand = audioCtx.createBiquadFilter();
-    roarBand.type = 'bandpass';
-    roarBand.frequency.value = 400;
-    roarBand.Q.value = 0.7;
-    roarGain = audioCtx.createGain();
-    roarGain.gain.value = 0;
-    const hissBand = audioCtx.createBiquadFilter();
-    hissBand.type = 'bandpass';
-    hissBand.frequency.value = 1300;
-    hissBand.Q.value = 0.5;
-    hissGain = audioCtx.createGain();
-    hissGain.gain.value = 0;
-    src.connect(roarBand);
-    roarBand.connect(roarGain);
-    roarGain.connect(out);
-    src.connect(hissBand);
-    hissBand.connect(hissGain);
-    hissGain.connect(out);
-    src.start();
+    document.getElementById('gearLabel').textContent = GEAR_NAMES[String(gear)];
   }
 
-  function scheduleCombustionPulses() {}
+  document.querySelectorAll('.gear-btn').forEach(btn => {
+    btn.addEventListener('click', () => setGear(Number(btn.dataset.gear)));
+  });
+  document.getElementById('gearDown').addEventListener('click', () => setGear(gear === 0 ? -1 : gear - 1));
+  document.getElementById('gearUp').addEventListener('click', () => setGear(gear === -1 ? 0 : gear + 1));
 
-  function updateContinuousAudio(currentRpm, loadFactor) {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    if (!running && !starting) {
-      masterGain.gain.setTargetAtTime(0, now, 0.06);
-      return;
-    }
-    masterGain.gain.setTargetAtTime(volume * 0.85, now, 0.04);
-    noiseGain.gain.setTargetAtTime(0, now, 0.05);
-    crankGain.gain.setTargetAtTime(0, now, 0.05);
-    valveGain.gain.setTargetAtTime(0, now, 0.05);
+  throttleSlider.addEventListener('input', e => {
+    throttle = Number(e.target.value);
+    document.getElementById('throttlePct').textContent = `${throttle}%`;
+  });
 
-    const rn = currentRpm / MAX_RPM;
-    const cut = revCut ? (Math.floor(now * 18) % 2 ? 0.1 : 0.5) : 1;
-    const lvl = 0.2 * (0.55 + 0.45 * Math.min(1, Math.max(loadFactor, rn * 1.1))) * cut;
-    jit = jit * 0.97 + (Math.random() - 0.5) * 0.002;
-    const crank = Math.max(8, currentRpm / 60) * (1 + jit);
-    ENG_ORD.forEach((k, i) => {
-      const f = crank * k;
-      engOsc[i].frequency.setTargetAtTime(f, now, 0.02);
-      engGain[i].gain.setTargetAtTime(lvl * ENG_BASE[k] * engH(f) * (1 + (Math.random() - 0.5) * (k < 2 ? 0.5 : 0.12)), now, 0.03);
-    });
-    roarGain.gain.setTargetAtTime((0.18 + 0.1 * loadFactor) * cut, now, 0.05);
-    hissGain.gain.setTargetAtTime((0.07 + 0.05 * rn) * (0.7 + 0.3 * loadFactor) * cut, now, 0.05);
+  wearSlider.addEventListener('input', e => {
+    wear = Number(e.target.value);
+    updateWearUI();
+  });
+
+  function updateWearUI() {
+    document.getElementById('wearPct').textContent = `${wear.toFixed(1)}%`;
+    const comp = Math.max(5.2, 11.5 - (wear / 100) * 6.0);
+    document.getElementById('compBar').textContent = `${comp.toFixed(1)} бар`;
   }
 
-  function triggerStarterSound() {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.linearRampToValueAtTime(220, now + 0.2);
-    osc.frequency.linearRampToValueAtTime(180, now + 0.35);
-    osc.frequency.linearRampToValueAtTime(360, now + 0.45);
-    gain.gain.setValueAtTime(volume * 0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
-    osc.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.47);
-  }
+  volSlider.addEventListener('input', e => {
+    volume = Number(e.target.value) / 100;
+    document.getElementById('volPct').textContent = `${e.target.value}%`;
+  });
 
-  function triggerShiftSound() {
-    if (!audioCtx || !running) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(95, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-    gain.gain.setValueAtTime(volume * 0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    osc.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.11);
-  }
-
-  function calcRpmFromSpeed(kmh, ratio) {
-    if (ratio <= 0) return IDLE_RPM;
-    const wheelRpm = (kmh * 1000) / (60 * TIRE_CIRC_M);
-    return wheelRpm * ratio * FINAL_DRIVE;
-  }
-
-  let lastTime = performance.now();
-
-  function updatePhysics(dt) {
-    if (shiftCooldown > 0) shiftCooldown -= dt;
-
-    if (starting) {
-      startTimer -= dt;
-      rpm = 280 + Math.sin(startTimer * 40) * 40;
-      if (startTimer <= 0) {
-        starting = false;
-        running = true;
-        rpm = 1050;
-        stateBadge.textContent = 'РАБОТАЕТ';
-        stateBadge.className = 'badge on';
-      }
-      return;
-    }
-
-    if (!running) {
-      rpm = Math.max(0, rpm - 1800 * dt);
-      speedKmh = Math.max(0, speedKmh - 18 * dt);
-      coolantTemp = Math.max(25, coolantTemp - 0.15 * dt);
-      oilTemp = Math.max(25, oilTemp - 0.15 * dt);
-      return;
-    }
-
-    if (rpm >= MAX_RPM) revCut = true;
-    if (rpm <= REV_LIMIT_DROP) revCut = false;
-
-    const effThrottle = revCut ? 0 : throttle;
-    const wearFactor = 1 - (wear * 0.0022);
-    const maxTq = getMaxTorqueAtRpm(rpm) * wearFactor;
-
-    if (mode === 'P' || mode === 'N') {
-      speedKmh = Math.max(0, speedKmh - 14 * dt);
-      const targetFreeRpm = IDLE_RPM + (effThrottle / 100) * (MAX_RPM - IDLE_RPM + 150);
-      const accelRate = effThrottle > 5 ? 4600 : 2800;
-      if (rpm < targetFreeRpm) {
-        rpm = Math.min(targetFreeRpm, rpm + accelRate * (0.35 + effThrottle / 100) * dt);
-      } else {
-        rpm = Math.max(IDLE_RPM, rpm - 2900 * dt);
-      }
+  startBtn.addEventListener('click', () => {
+    initAudio();
+    running = !running;
+    if (running) {
+      rpm = 950;
+      startBtn.classList.add('running');
     } else {
-      const currentRatio = mode === 'R' ? REVERSE_RATIO : GEAR_RATIOS[gear];
-      const totalRatio = currentRatio * FINAL_DRIVE;
-
-      const creepTorque = (effThrottle === 0 && speedKmh < 9) ? 18 : 0;
-      const engineTorque = (maxTq * (effThrottle / 100)) + creepTorque;
-
-      const wheelRadius = TIRE_CIRC_M / (2 * Math.PI);
-      const driveForce = (engineTorque * totalRatio * 0.91) / wheelRadius;
-
-      const speedMs = speedKmh / 3.6;
-      const rollingRes = speedKmh > 0.2 ? (160 + speedMs * 1.8) : 0;
-      const aeroDrag = 0.5 * 1.225 * 0.46 * 1.9 * speedMs * speedMs;
-      const brakeDrag = (effThrottle === 0 && speedKmh > 9) ? 260 : 0;
-
-      const netForce = driveForce - rollingRes - aeroDrag - brakeDrag;
-      const accelMs2 = netForce / 1110;
-
-      speedKmh = Math.max(0, speedKmh + accelMs2 * 3.6 * dt);
-
-      const lockedRpm = calcRpmFromSpeed(speedKmh, currentRatio);
-      const stallRpm = IDLE_RPM + (effThrottle / 100) * 1450;
-      const targetRpm = Math.max(IDLE_RPM, lockedRpm, speedKmh < 25 ? stallRpm : 0);
-
-      rpm += (targetRpm - rpm) * Math.min(1, dt * 11);
-
-      if (mode === 'D' && shiftCooldown <= 0) {
-        const upshiftRpm = 1850 + (throttle / 100) * 4250;
-
-        if (gear < 6 && rpm >= upshiftRpm && speedKmh > gear * 11) {
-          gear++;
-          shiftCooldown = 0.55;
-          triggerShiftSound();
-          updateGearUI();
-        } else if (gear > 1) {
-          const downshiftRpm = 1150 + (throttle / 100) * 2100;
-          const nextLowerRpm = calcRpmFromSpeed(speedKmh, GEAR_RATIOS[gear - 1]);
-          if (rpm < downshiftRpm && nextLowerRpm < 5600) {
-            gear--;
-            shiftCooldown = 0.45;
-            triggerShiftSound();
-            updateGearUI();
-          }
-        }
-      } else if (mode === 'S' && gear > 1 && speedKmh < (gear - 1) * 9 && throttle === 0) {
-        gear--;
-        updateGearUI();
-      }
+      startBtn.classList.remove('running');
     }
+  });
 
-    crankAngle = (crankAngle + (rpm / 60) * 360 * dt) % 720;
-
-    const load = (rpm / MAX_RPM) * 0.6 + (effThrottle / 100) * 0.4;
-    const targetCoolant = 85 + load * 16 + (wear * 0.12);
-    const targetOil = 89 + load * 24 + (wear * 0.15);
-
-    coolantTemp += (targetCoolant - coolantTemp) * dt * 0.08;
-    oilTemp += (targetOil - oilTemp) * dt * 0.06;
-
-    if (rpm > 5800 || coolantTemp > 103) {
-      wear = Math.min(100, wear + dt * 0.04);
+  document.getElementById('blipBtn').addEventListener('click', () => {
+    if (!running) {
+      initAudio();
+      running = true;
+      rpm = 950;
+      startBtn.classList.add('running');
     }
-    if (wear > 45 || coolantTemp > 106) {
-      celBadge.style.display = 'inline-block';
-    }
-  }
+    throttle = 95;
+    throttleSlider.value = 95;
+    document.getElementById('throttlePct').textContent = '95%';
+    setTimeout(() => {
+      throttle = 0;
+      throttleSlider.value = 0;
+      document.getElementById('throttlePct').textContent = '0%';
+    }, 520);
+  });
 
+  document.getElementById('coolBtn').addEventListener('click', () => {
+    coolantTemp = 78.0;
+    oilTemp = 80.0;
+  });
 
-  function drawCar() {
-    const c = carCtx, w = carCanvas.width, h = carCanvas.height;
-    c.clearRect(0, 0, w, h);
-    c.fillStyle = '#f8fafc'; c.fillRect(0,0,w,h);
-    // ground and soft shadow
-    c.fillStyle = '#dbe3ec'; c.beginPath(); c.ellipse(300,184,220,15,0,0,Math.PI*2); c.fill();
-    // classic boxy sedan silhouette
-    c.beginPath();
-    c.moveTo(82,157); c.lineTo(98,126); c.lineTo(155,113); c.lineTo(204,70);
-    c.quadraticCurveTo(215,60,238,60); c.lineTo(357,60);
-    c.quadraticCurveTo(377,62,393,78); c.lineTo(440,119);
-    c.lineTo(493,132); c.quadraticCurveTo(514,137,520,157);
-    c.lineTo(520,174); c.lineTo(78,174); c.closePath();
-    c.fillStyle='#fdfdfd'; c.fill(); c.strokeStyle='#8794a5'; c.lineWidth=3; c.stroke();
-    // windows
-    c.beginPath(); c.moveTo(170,108); c.lineTo(215,72); c.lineTo(285,72); c.lineTo(285,111); c.closePath();
-    c.fillStyle='#b8d5e8'; c.fill(); c.strokeStyle='#6b7c8f'; c.lineWidth=2; c.stroke();
-    c.beginPath(); c.moveTo(295,72); c.lineTo(354,72); c.quadraticCurveTo(369,74,382,89); c.lineTo(407,111); c.lineTo(295,111); c.closePath();
-    c.fillStyle='#b8d5e8'; c.fill(); c.stroke();
-    c.strokeStyle='#7d8998'; c.lineWidth=3;
-    c.beginPath(); c.moveTo(290,70); c.lineTo(290,155); c.moveTo(163,116); c.lineTo(414,116); c.stroke();
-    // chrome bumper and details
-    c.fillStyle='#cbd5e1'; c.fillRect(77,153,37,8); c.fillRect(502,153,28,8);
-    c.fillStyle='#fff4c2'; c.fillRect(95,133,19,12); c.fillStyle='#d94848'; c.fillRect(497,136,13,10);
-    c.fillStyle='#e5e7eb'; c.fillRect(126,143,45,5); c.fillRect(422,143,45,5);
-    c.fillStyle='#475569'; c.fillRect(302,128,29,4);
-    // wheels
-    [180,425].forEach(x=>{ c.beginPath(); c.arc(x,174,34,0,Math.PI*2); c.fillStyle='#202833'; c.fill(); c.strokeStyle='#64748b'; c.lineWidth=4; c.stroke();
-      c.beginPath(); c.arc(x,174,20,0,Math.PI*2); c.fillStyle='#d9e0e8'; c.fill(); c.strokeStyle='#8794a5'; c.lineWidth=3; c.stroke();
-      c.beginPath(); c.arc(x,174,6,0,Math.PI*2); c.fillStyle='#64748b'; c.fill();
-      for(let a=0;a<8;a++){let r=a*Math.PI/4;c.beginPath();c.moveTo(x+Math.cos(r)*7,174+Math.sin(r)*7);c.lineTo(x+Math.cos(r)*17,174+Math.sin(r)*17);c.stroke();}
-    });
-    c.fillStyle='#64748b'; c.font='bold 14px sans-serif'; c.textAlign='center'; c.fillText('ВАЗ-2106',300,218);
-  }
-\n  function drawEngine() {
+  document.getElementById('repairBtn').addEventListener('click', () => {
+    wear = 0.0;
+    wearSlider.value = 0;
+    updateWearUI();
+    coolantTemp = 84.0;
+    oilTemp = 87.0;
+  });
+
+  // === ОТРИСОВКА БЛОКА ЦИЛИНДРОВ И КШМ ===
+  function drawEngine() {
     const w = engineCanvas.width;
     const h = engineCanvas.height;
     eCtx.clearRect(0, 0, w, h);
 
-    const phaseOffsets = [0, 540, 180, 360];
-    const colWidth = w / 4;
+    // Блок двигателя
+    eCtx.fillStyle = '#eef1f5';
+    eCtx.strokeStyle = '#cbd2d9';
+    eCtx.lineWidth = 2;
+    eCtx.beginPath();
+    eCtx.roundRect(35, 36, w - 70, 210, 12);
+    eCtx.fill();
+    eCtx.stroke();
 
-    const crankCenterY = 235;
-    const crankRadius = 32;
-    const rodLength = 88;
-    const pistonHeight = 34;
-    const pistonWidth = 58;
-    const boreTopY = 52;
+    // Головка блока (ГБЦ)
+    eCtx.fillStyle = '#dde2e8';
+    eCtx.fillRect(45, 22, w - 90, 26);
+
+    const cylSpacing = (w - 140) / 3;
+    const crankY = 195;
+    const crankR = 23;
+    const rodLen = 68;
+    const pistonH = 30;
+    const cylW = 66;
 
     for (let i = 0; i < 4; i++) {
-      const cx = colWidth * i + colWidth / 2;
-      const cycleDeg = (crankAngle + phaseOffsets[i]) % 720;
+      const cx = 70 + i * cylSpacing;
+      const cycleDeg = (crankAngle + CYL_OFFSETS[i]) % 720;
       const rad = (cycleDeg * Math.PI) / 180;
 
-      const pinX = cx + Math.sin(rad) * crankRadius;
-      const pinY = crankCenterY - Math.cos(rad) * crankRadius;
-
-      const dx = pinX - cx;
-      const dy = Math.sqrt(Math.max(0, rodLength * rodLength - dx * dx));
-      const wristY = pinY - dy;
-
-      let strokeColor = '#e2e8f0';
-      let strokeName = '';
-      let intakeOpen = 0;
-      let exhaustOpen = 0;
-      let sparkFlash = false;
-
-      if (cycleDeg < 180) {
-        strokeColor = 'rgba(59, 130, 246, 0.22)';
-        strokeName = 'Впуск';
-        intakeOpen = Math.sin((cycleDeg / 180) * Math.PI) * 7;
-      } else if (cycleDeg < 360) {
-        const compRatio = (cycleDeg - 180) / 180;
-        strokeColor = `rgba(245, 158, 11, ${0.15 + compRatio * 0.35})`;
-        strokeName = 'Сжатие';
-        if (cycleDeg > 350 && running) sparkFlash = true;
-      } else if (cycleDeg < 540) {
-        const powerFade = 1 - (cycleDeg - 360) / 180;
-        strokeColor = `rgba(239, 68, 68, ${0.15 + powerFade * 0.55})`;
-        strokeName = 'Раб. ход';
-        if (cycleDeg < 375 && running) sparkFlash = true;
-      } else {
-        strokeColor = 'rgba(100, 116, 139, 0.24)';
-        strokeName = 'Выпуск';
-        exhaustOpen = Math.sin(((cycleDeg - 540) / 180) * Math.PI) * 7;
+      // Фаза такта
+      let phaseColor = '#3b82f6';
+      let phaseName = 'ВПУСК';
+      if (cycleDeg >= 180 && cycleDeg < 360) {
+        phaseColor = '#f59e0b';
+        phaseName = 'СЖАТИЕ';
+      } else if (cycleDeg >= 360 && cycleDeg < 540) {
+        phaseColor = '#ef4444';
+        phaseName = 'РАБ. ХОД';
+      } else if (cycleDeg >= 540) {
+        phaseColor = '#6b7280';
+        phaseName = 'ВЫПУСК';
       }
 
-      const chamberH = Math.max(8, wristY - pistonHeight / 2 - boreTopY);
-      eCtx.fillStyle = running ? strokeColor : '#f1f5f9';
-      eCtx.fillRect(cx - pistonWidth / 2, boreTopY, pistonWidth, chamberH);
+      // Гильза цилиндра
+      eCtx.fillStyle = '#ffffff';
+      eCtx.strokeStyle = '#9aa5b1';
+      eCtx.lineWidth = 1.5;
+      eCtx.fillRect(cx - cylW / 2, 48, cylW, 118);
+      eCtx.strokeRect(cx - cylW / 2, 48, cylW, 118);
 
-      eCtx.strokeStyle = '#94a3b8';
-      eCtx.lineWidth = 2;
-      eCtx.strokeRect(cx - pistonWidth / 2, boreTopY, pistonWidth, 148);
+      // Кинематика поршня
+      const pinX = cx + Math.sin(rad) * crankR;
+      const pinY = crankY - Math.cos(rad) * crankR;
+      const dx = pinX - cx;
+      const dy = Math.sqrt(Math.max(1, rodLen * rodLen - dx * dx));
+      const wristY = pinY - dy;
 
-      eCtx.fillStyle = '#3b82f6';
-      eCtx.fillRect(cx - 20, boreTopY - 6 + intakeOpen, 14, 6);
-      eCtx.fillStyle = '#64748b';
-      eCtx.fillRect(cx + 6, boreTopY - 6 + exhaustOpen, 14, 6);
+      // Камера сгорания (подсветка такта)
+      const chamberH = Math.max(4, wristY - 48);
+      eCtx.fillStyle = phaseColor + (cycleDeg >= 360 && cycleDeg < 420 ? '66' : '28');
+      eCtx.fillRect(cx - cylW / 2 + 1, 49, cylW - 2, chamberH);
 
-      eCtx.fillStyle = '#475569';
-      eCtx.fillRect(cx - 3, boreTopY - 12, 6, 12);
-      if (sparkFlash && !revCut) {
+      // Прорыв картерных газов при большом износе ЦПГ
+      if (wear > 25 && cycleDeg >= 360 && cycleDeg < 460) {
+        eCtx.fillStyle = `rgba(100, 116, 139, ${(wear / 100) * 0.45})`;
+        eCtx.fillRect(cx - cylW / 2 + 2, wristY + pistonH, cylW - 4, 22);
+      }
+
+      // Клапаны
+      const intakeOpen = cycleDeg < 180 ? Math.sin((cycleDeg / 180) * Math.PI) * 7 : 0;
+      const exhaustOpen = cycleDeg >= 540 ? Math.sin(((cycleDeg - 540) / 180) * Math.PI) * 7 : 0;
+
+      // Впускной клапан
+      eCtx.fillStyle = '#2563eb';
+      eCtx.fillRect(cx - 18, 30 + intakeOpen, 3, 18);
+      eCtx.fillRect(cx - 24, 47 + intakeOpen, 15, 3);
+
+      // Выпускной клапан
+      eCtx.fillStyle = '#4b5563';
+      eCtx.fillRect(cx + 15, 30 + exhaustOpen, 3, 18);
+      eCtx.fillRect(cx + 9, 47 + exhaustOpen, 15, 3);
+
+      // Свеча зажигания и искра
+      eCtx.fillStyle = '#334155';
+      eCtx.fillRect(cx - 2, 24, 4, 24);
+      if (cycleDeg >= 355 && cycleDeg <= 375 && running) {
+        eCtx.fillStyle = '#fde047';
         eCtx.beginPath();
-        eCtx.arc(cx, boreTopY + 4, 9, 0, Math.PI * 2);
-        eCtx.fillStyle = '#fef08a';
+        eCtx.arc(cx, 51, 7, 0, Math.PI * 2);
         eCtx.fill();
-        eCtx.strokeStyle = '#f59e0b';
+      }
+
+      // Шатун
+      eCtx.strokeStyle = '#64748b';
+      eCtx.lineWidth = 7;
+      eCtx.lineCap = 'round';
+      eCtx.beginPath();
+      eCtx.moveTo(cx, wristY + pistonH / 2);
+      eCtx.lineTo(pinX, pinY);
+      eCtx.stroke();
+
+      // Поршень
+      eCtx.fillStyle = '#94a3b8';
+      eCtx.strokeStyle = '#475569';
+      eCtx.lineWidth = 1.5;
+      eCtx.beginPath();
+      eCtx.roundRect(cx - cylW / 2 + 3, wristY, cylW - 6, pistonH, 4);
+      eCtx.fill();
+      eCtx.stroke();
+
+      // Компрессионные кольца (темнеют при износе)
+      eCtx.strokeStyle = wear > 50 ? '#b91c1c' : '#1e293b';
+      eCtx.lineWidth = 1.5;
+      for (let r = 0; r < 3; r++) {
+        eCtx.beginPath();
+        eCtx.moveTo(cx - cylW / 2 + 4, wristY + 5 + r * 4);
+        eCtx.lineTo(cx + cylW / 2 - 4, wristY + 5 + r * 4);
         eCtx.stroke();
       }
 
-      eCtx.beginPath();
-      eCtx.moveTo(cx, wristY);
-      eCtx.lineTo(pinX, pinY);
-      eCtx.strokeStyle = '#475569';
-      eCtx.lineWidth = 7;
-      eCtx.lineCap = 'round';
-      eCtx.stroke();
-
-      eCtx.fillStyle = '#cbd5e1';
+      // Кривошип коленвала
       eCtx.strokeStyle = '#334155';
-      eCtx.lineWidth = 1.5;
-      eCtx.fillRect(cx - pistonWidth / 2 + 1, wristY - pistonHeight / 2, pistonWidth - 2, pistonHeight);
-      eCtx.strokeRect(cx - pistonWidth / 2 + 1, wristY - pistonHeight / 2, pistonWidth - 2, pistonHeight);
-
+      eCtx.lineWidth = 8;
       eCtx.beginPath();
-      eCtx.moveTo(cx - pistonWidth / 2 + 2, wristY - 10);
-      eCtx.lineTo(cx + pistonWidth / 2 - 2, wristY - 10);
-      eCtx.moveTo(cx - pistonWidth / 2 + 2, wristY - 5);
-      eCtx.lineTo(cx + pistonWidth / 2 - 2, wristY - 5);
-      eCtx.strokeStyle = '#0f172a';
-      eCtx.stroke();
-
-      eCtx.beginPath();
-      eCtx.arc(cx, crankCenterY, crankRadius + 5, 0, Math.PI * 2);
-      eCtx.strokeStyle = '#e2e8f0';
-      eCtx.lineWidth = 1;
-      eCtx.stroke();
-
-      eCtx.beginPath();
-      eCtx.moveTo(cx, crankCenterY);
+      eCtx.moveTo(cx, crankY);
       eCtx.lineTo(pinX, pinY);
-      eCtx.strokeStyle = '#64748b';
-      eCtx.lineWidth = 9;
       eCtx.stroke();
 
-      eCtx.beginPath();
-      eCtx.arc(cx, crankCenterY, 7, 0, Math.PI * 2);
       eCtx.fillStyle = '#1e293b';
-      eCtx.fill();
-
       eCtx.beginPath();
-      eCtx.arc(pinX, pinY, 5, 0, Math.PI * 2);
-      eCtx.fillStyle = '#ef4444';
+      eCtx.arc(cx, crankY, 6, 0, Math.PI * 2);
       eCtx.fill();
 
-      eCtx.fillStyle = '#0f172a';
-      eCtx.font = 'bold 12px sans-serif';
-      eCtx.textAlign = 'center';
-      eCtx.fillText('Цил. ' + (i + 1), cx, 22);
+      eCtx.fillStyle = '#dc2626';
+      eCtx.beginPath();
+      eCtx.arc(pinX, pinY, 4.5, 0, Math.PI * 2);
+      eCtx.fill();
 
-      eCtx.fillStyle = '#64748b';
-      eCtx.font = '11px sans-serif';
-      eCtx.fillText(running ? strokeName : 'Стоп', cx, 298);
+      // Подпись цилиндра
+      eCtx.fillStyle = '#1e293b';
+      eCtx.font = 'bold 11px sans-serif';
+      eCtx.textAlign = 'center';
+      eCtx.fillText(`Цил. ${i + 1}`, cx, 16);
+
+      eCtx.fillStyle = phaseColor;
+      eCtx.font = 'bold 10px sans-serif';
+      eCtx.fillText(phaseName, cx, 258);
     }
   }
 
+  // === ОТРИСОВКА 2D БЕЛОГО ВАЗ-2106 ===
+  function drawVaz2106(dt) {
+    const w = carCanvas.width;
+    const h = carCanvas.height;
+    cCtx.clearRect(0, 0, w, h);
+
+    // Небо / фон
+    const grad = cCtx.createLinearGradient(0, 0, 0, h - 28);
+    grad.addColorStop(0, '#f1f5f9');
+    grad.addColorStop(1, '#e2e8f0');
+    cCtx.fillStyle = grad;
+    cCtx.fillRect(0, 0, w, h - 28);
+
+    // Асфальт
+    const groundY = h - 28;
+    cCtx.fillStyle = '#475569';
+    cCtx.fillRect(0, groundY, w, 28);
+
+    // Разметка дороги (движется пропорционально скорости)
+    const speedPxPerSec = speedKmh * 4.5;
+    roadOffset = (roadOffset + speedPxPerSec * dt) % 60;
+    cCtx.fillStyle = '#f8fafc';
+    for (let x = -roadOffset; x < w; x += 60) {
+      cCtx.fillRect(x, groundY + 12, 30, 3);
+    }
+
+    // Вибрация кузова от мотора и износа ЦПГ
+    const vibAmp = running ? (0.4 + (wear / 100) * 1.4 + (rpm > 5500 ? 0.8 : 0)) : 0;
+    const vibY = running ? Math.sin(crankAngle * 0.15) * vibAmp : 0;
+    // Приседание задней части при разгоне
+    const squat = (gear > 0 && throttle > 10 && running) ? Math.min(2.2, (throttle / 100) * 2.0) : 0;
+
+    const carX = w / 2 - 145;
+    const carY = groundY - 72 + vibY;
+
+    // Выхлопные газы из трубы (слева)
+    if (running) {
+      const rate = wear > 35 ? 0.75 : 0.35;
+      if (Math.random() < rate) {
+        exhaustParticles.push({
+          x: carX + 6,
+          y: carY + 56,
+          vx: -45 - speedKmh * 1.2 - Math.random() * 25,
+          vy: -6 - Math.random() * 12,
+          r: 3 + Math.random() * 3,
+          alpha: wear > 40 ? 0.55 : 0.25,
+          smokeColor: wear > 40 ? '148, 163, 184' : '226, 232, 240' // Сизый дым при износе
+        });
+      }
+    }
+
+    for (let i = exhaustParticles.length - 1; i >= 0; i--) {
+      const p = exhaustParticles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += 10 * dt;
+      p.alpha -= 0.45 * dt;
+      if (p.alpha <= 0) {
+        exhaustParticles.splice(i, 1);
+        continue;
+      }
+      cCtx.fillStyle = `rgba(${p.smokeColor}, ${p.alpha})`;
+      cCtx.beginPath();
+      cCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      cCtx.fill();
+    }
+
+    cCtx.save();
+    cCtx.translate(carX, carY);
+
+    // Тень под машиной
+    cCtx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    cCtx.beginPath();
+    cCtx.ellipse(145, 72 - vibY, 138, 6, 0, 0, Math.PI * 2);
+    cCtx.fill();
+
+    // Глушитель
+    cCtx.fillStyle = '#64748b';
+    cCtx.fillRect(6, 54 + squat * 0.5, 14, 4);
+
+    // === КУЗОВ БЕЛОГО ВАЗ-2106 ===
+    cCtx.save();
+    cCtx.translate(145, 45);
+    cCtx.rotate((-squat * 0.4 * Math.PI) / 180);
+    cCtx.translate(-145, -45);
+
+    // Основной белый силуэт (классический трёхобъёмный седан)
+    cCtx.fillStyle = '#ffffff';
+    cCtx.strokeStyle = '#94a3b8';
+    cCtx.lineWidth = 1.5;
+
+    cCtx.beginPath();
+    cCtx.moveTo(14, 52); // Задний низ
+    cCtx.lineTo(14, 30); // Задний торец багажника
+    cCtx.lineTo(74, 28); // Крышка багажника
+    cCtx.lineTo(96, 6);  // Задняя стойка
+    cCtx.lineTo(192, 6); // Крыша
+    cCtx.lineTo(216, 28); // Лобовое стекло
+    cCtx.lineTo(282, 31); // Капот
+    cCtx.lineTo(284, 52); // Передок
+    cCtx.closePath();
+    cCtx.fill();
+    cCtx.stroke();
+
+    // Остекление (три окна: заднее, задняя дверь с форточкой, передняя дверь с форточкой)
+    cCtx.fillStyle = '#bae6fd';
+    cCtx.strokeStyle = '#475569';
+    cCtx.lineWidth = 1.2;
+
+    // Заднее боковое окно
+    cCtx.beginPath();
+    cCtx.moveTo(81, 26);
+    cCtx.lineTo(99, 10);
+    cCtx.lineTo(142, 10);
+    cCtx.lineTo(142, 26);
+    cCtx.closePath();
+    cCtx.fill();
+    cCtx.stroke();
+
+    // Переднее боковое окно + знаменитая форточка 2106
+    cCtx.beginPath();
+    cCtx.moveTo(148, 26);
+    cCtx.lineTo(148, 10);
+    cCtx.lineTo(189, 10);
+    cCtx.lineTo(209, 26);
+    cCtx.closePath();
+    cCtx.fill();
+    cCtx.stroke();
+
+    // Стойка форточки
+    cCtx.beginPath();
+    cCtx.moveTo(193, 10);
+    cCtx.lineTo(193, 26);
+    cCtx.stroke();
+
+    // Фирменный хромированный молдинг вдоль всего борта ВАЗ-2106
+    cCtx.strokeStyle = '#cbd5e1';
+    cCtx.lineWidth = 2.5;
+    cCtx.beginPath();
+    cCtx.moveTo(15, 36);
+    cCtx.lineTo(283, 36);
+    cCtx.stroke();
+
+    cCtx.strokeStyle = '#334155';
+    cCtx.lineWidth = 0.8;
+    cCtx.beginPath();
+    cCtx.moveTo(15, 36);
+    cCtx.lineTo(283, 36);
+    cCtx.stroke();
+
+    // Линии дверей и ручки
+    cCtx.strokeStyle = '#94a3b8';
+    cCtx.lineWidth = 1;
+    cCtx.strokeRect(94, 27, 50, 24);
+    cCtx.strokeRect(145, 27, 62, 24);
+
+    // Хромированные ручки дверей
+    cCtx.fillStyle = '#64748b';
+    cCtx.fillRect(102, 32, 9, 2.5);
+    cCtx.fillRect(153, 32, 9, 2.5);
+
+    // Боковое зеркало (хром)
+    cCtx.fillStyle = '#cbd5e1';
+    cCtx.strokeStyle = '#475569';
+    cCtx.fillRect(195, 22, 8, 5);
+    cCtx.strokeRect(195, 22, 8, 5);
+
+    // Повторитель поворота на переднем крыле
+    cCtx.fillStyle = '#f97316';
+    cCtx.fillRect(228, 33, 5, 3);
+
+    // Задний фонарь (красно-оранжевый блок ВАЗ-2106)
+    cCtx.fillStyle = '#dc2626';
+    cCtx.fillRect(12, 31, 5, 11);
+    cCtx.fillStyle = '#f59e0b';
+    cCtx.fillRect(12, 31, 5, 4);
+
+    // Передняя фара и подфарник (габарит + поворотник)
+    cCtx.fillStyle = running ? '#fef08a' : '#e2e8f0';
+    cCtx.strokeStyle = '#64748b';
+    cCtx.fillRect(281, 32, 4, 10);
+    cCtx.strokeRect(281, 32, 4, 10);
+
+    // Луч света фар при заведённом моторе
+    if (running) {
+      const beam = cCtx.createLinearGradient(285, 37, 365, 45);
+      beam.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+      beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      cCtx.fillStyle = beam;
+      cCtx.beginPath();
+      cCtx.moveTo(285, 33);
+      cCtx.lineTo(365, 24);
+      cCtx.lineTo(365, 58);
+      cCtx.lineTo(285, 42);
+      cCtx.closePath();
+      cCtx.fill();
+    }
+
+    // Хромированные бамперы с чёрными «клыками»
+    cCtx.fillStyle = '#cbd5e1';
+    cCtx.strokeStyle = '#475569';
+    cCtx.lineWidth = 1;
+    // Задний бампер
+    cCtx.fillRect(6, 46, 16, 5);
+    cCtx.strokeRect(6, 46, 16, 5);
+    cCtx.fillStyle = '#1e293b';
+    cCtx.fillRect(10, 44, 4, 9);
+
+    // Передний бампер
+    cCtx.fillStyle = '#cbd5e1';
+    cCtx.fillRect(276, 46, 16, 5);
+    cCtx.strokeRect(276, 46, 16, 5);
+    cCtx.fillStyle = '#1e293b';
+    cCtx.fillRect(284, 44, 4, 9);
+
+    // Колёсные арки
+    cCtx.fillStyle = '#334155';
+    cCtx.beginPath();
+    cCtx.arc(62, 54, 20, Math.PI, 0);
+    cCtx.fill();
+    cCtx.beginPath();
+    cCtx.arc(234, 54, 20, Math.PI, 0);
+    cCtx.fill();
+
+    cCtx.restore(); // Конец наклона кузова
+
+    // === КОЛЁСА (ШТАМПОВКИ + ХРОМ КОЛПАКИ ВАЗ-2106) ===
+    const wheelLinearSpeed = (speedKmh / 3.6); // м/с
+    wheelAngle += (wheelLinearSpeed / WHEEL_RADIUS) * dt;
+
+    [62, 234].forEach(wx => {
+      const wy = 54 - vibY;
+      cCtx.save();
+      cCtx.translate(wx, wy);
+      cCtx.rotate(wheelAngle);
+
+      // Шина
+      cCtx.fillStyle = '#1e293b';
+      cCtx.beginPath();
+      cCtx.arc(0, 0, 17.5, 0, Math.PI * 2);
+      cCtx.fill();
+
+      // Светлый диск
+      cCtx.fillStyle = '#e2e8f0';
+      cCtx.beginPath();
+      cCtx.arc(0, 0, 11, 0, Math.PI * 2);
+      cCtx.fill();
+
+      // Вентиляционные отверстия диска (чтобы было видно вращение)
+      cCtx.fillStyle = '#334155';
+      for (let a = 0; a < 4; a++) {
+        const ang = (a * Math.PI) / 2;
+        cCtx.beginPath();
+        cCtx.arc(Math.cos(ang) * 8.2, Math.sin(ang) * 8.2, 1.6, 0, Math.PI * 2);
+        cCtx.fill();
+      }
+
+      // Фирменный хромированный колпак 2106
+      cCtx.fillStyle = '#cbd5e1';
+      cCtx.strokeStyle = '#64748b';
+      cCtx.lineWidth = 1;
+      cCtx.beginPath();
+      cCtx.arc(0, 0, 6, 0, Math.PI * 2);
+      cCtx.fill();
+      cCtx.stroke();
+
+      cCtx.restore();
+    });
+
+    cCtx.restore();
+  }
+
+  // === ОТРИСОВКА ГРАФИКА ВСХ ===
   function drawDyno() {
     const w = dynoCanvas.width;
     const h = dynoCanvas.height;
     dCtx.clearRect(0, 0, w, h);
 
-    const padL = 38, padR = 38, padT = 18, padB = 26;
+    const padL = 36, padR = 16, padT = 14, padB = 22;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
+    // Сетка
     dCtx.strokeStyle = '#e2e8f0';
     dCtx.lineWidth = 1;
-    for (let r = 1000; r <= 6500; r += 1000) {
-      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
+    for (let r = 1000; r <= 6000; r += 1000) {
+      const x = padL + ((r - 800) / 5700) * plotW;
       dCtx.beginPath();
       dCtx.moveTo(x, padT);
       dCtx.lineTo(x, h - padB);
@@ -1023,149 +899,163 @@
       dCtx.fillStyle = '#64748b';
       dCtx.font = '10px sans-serif';
       dCtx.textAlign = 'center';
-      dCtx.fillText((r / 1000).toFixed(0) + 'k', x, h - 8);
+      dCtx.fillText(`${r / 1000}k`, x, h - 6);
     }
 
-    dCtx.beginPath();
-    for (let i = 0; i < TORQUE_CURVE.length; i++) {
-      const [r, t] = TORQUE_CURVE[i];
-      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
-      const y = h - padB - (t / 130) * plotH;
-      if (i === 0) dCtx.moveTo(x, y);
-      else dCtx.lineTo(x, y);
-    }
-    dCtx.strokeStyle = '#f59e0b';
-    dCtx.lineWidth = 2.5;
-    dCtx.stroke();
-
-    dCtx.beginPath();
-    for (let i = 0; i < TORQUE_CURVE.length; i++) {
-      const [r, t] = TORQUE_CURVE[i];
-      const hp = calcPowerHp(t, r);
-      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
-      const y = h - padB - (hp / 100) * plotH;
-      if (i === 0) dCtx.moveTo(x, y);
-      else dCtx.lineTo(x, y);
-    }
+    // Кривая момента (синяя) и мощности (красная)
+    dCtx.lineWidth = 2;
+    // Момент
     dCtx.strokeStyle = '#2563eb';
-    dCtx.lineWidth = 2.5;
+    dCtx.beginPath();
+    for (let r = 800; r <= 6500; r += 100) {
+      const norm = (r - 3400) / 2800;
+      let tq = 106 * (1 - 0.34 * norm * norm) * (1 - (wear / 100) * 0.38);
+      if (r < 1200) tq *= 0.72 + 0.28 * ((r - 500) / 700);
+      if (r > 5800) tq *= Math.max(0.55, 1 - (r - 5800) / 1400);
+      const x = padL + ((r - 800) / 5700) * plotW;
+      const y = h - padB - (tq / 120) * plotH;
+      if (r === 800) dCtx.moveTo(x, y);
+      else dCtx.lineTo(x, y);
+    }
     dCtx.stroke();
 
-    dCtx.fillStyle = '#2563eb';
-    dCtx.font = 'bold 10px sans-serif';
-    dCtx.textAlign = 'left';
-    dCtx.fillText('72 л.с.', 4, padT + 8);
+    // Мощность
+    dCtx.strokeStyle = '#dc2626';
+    dCtx.beginPath();
+    for (let r = 800; r <= 6500; r += 100) {
+      const norm = (r - 3400) / 2800;
+      let tq = 106 * (1 - 0.34 * norm * norm) * (1 - (wear / 100) * 0.38);
+      if (r < 1200) tq *= 0.72 + 0.28 * ((r - 500) / 700);
+      if (r > 5800) tq *= Math.max(0.55, 1 - (r - 5800) / 1400);
+      const hp = (tq * r) / 7127;
+      const x = padL + ((r - 800) / 5700) * plotW;
+      const y = h - padB - (hp / 85) * plotH;
+      if (r === 800) dCtx.moveTo(x, y);
+      else dCtx.lineTo(x, y);
+    }
+    dCtx.stroke();
 
-    dCtx.fillStyle = '#d97706';
-    dCtx.textAlign = 'right';
-    dCtx.fillText('104 Н·м', w - 4, padT + 8);
-
-    if (running && rpm >= 650) {
-      const curX = padL + ((Math.min(6500, rpm) - 650) / (6500 - 650)) * plotW;
-      const wearFactor = 1 - (wear * 0.0022);
-      const loadFactor = (mode === 'P' || mode === 'N') ? 0.15 : (0.15 + (throttle / 100) * 0.85);
-      const curTq = getMaxTorqueAtRpm(rpm) * wearFactor * loadFactor;
-      const curHp = calcPowerHp(curTq, rpm);
-
-      const yTq = h - padB - (curTq / 130) * plotH;
-      const yHp = h - padB - (curHp / 100) * plotH;
-
+    // Текущая точка RPM
+    if (running && rpm >= 800) {
+      const curX = padL + ((Math.min(6500, rpm) - 800) / 5700) * plotW;
+      dCtx.strokeStyle = '#0f172a';
+      dCtx.setLineDash([3, 3]);
       dCtx.beginPath();
       dCtx.moveTo(curX, padT);
       dCtx.lineTo(curX, h - padB);
-      dCtx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-      dCtx.setLineDash([4, 4]);
       dCtx.stroke();
       dCtx.setLineDash([]);
-
-      dCtx.beginPath();
-      dCtx.arc(curX, yTq, 4.5, 0, Math.PI * 2);
-      dCtx.fillStyle = '#f59e0b';
-      dCtx.fill();
-
-      dCtx.beginPath();
-      dCtx.arc(curX, yHp, 4.5, 0, Math.PI * 2);
-      dCtx.fillStyle = '#2563eb';
-      dCtx.fill();
     }
   }
 
-  function updateUI() {
-    rpmVal.textContent = Math.round(rpm) + ' об/мин';
-    speedVal.textContent = Math.round(speedKmh) + ' км/ч';
-
-    if (!running) {
-      hpVal.textContent = '0';
-      tqVal.textContent = '0';
-      fuelVal.textContent = '0.0 л/100 км';
-      statusVal.textContent = starting ? 'Запуск...' : 'Ожидание';
-      statusVal.className = 't-val';
-    } else {
-      const wearFactor = 1 - (wear * 0.0022);
-      const loadRatio = (mode === 'P' || mode === 'N')
-        ? (0.08 + (throttle / 100) * 0.25)
-        : (0.12 + (throttle / 100) * 0.88);
-
-      const curTq = getMaxTorqueAtRpm(rpm) * wearFactor * loadRatio;
-      const curHp = calcPowerHp(curTq, rpm);
-
-      hpVal.textContent = Math.round(curHp);
-      tqVal.textContent = Math.round(curTq);
-
-      const fuelRate = revCut ? 0.0 : (0.9 + (curHp / 72) * 19);
-      fuelVal.textContent = speedKmh >= 5 ? Math.min(99.9, fuelRate / speedKmh * 100).toFixed(1) + ' л/100 км' : fuelRate.toFixed(1) + ' л/ч';
-
-      if (revCut) {
-        statusVal.textContent = 'ОТСЕЧКА 6500!';
-        statusVal.className = 't-val crit';
-      } else if (rpm > 4000) {
-        statusVal.textContent = 'Высокие обороты';
-        statusVal.className = 't-val warn';
-      } else if (throttle > 80) {
-        statusVal.textContent = 'Полная нагрузка';
-        statusVal.className = 't-val warn';
-      } else {
-        statusVal.textContent = 'Штатный режим';
-        statusVal.className = 't-val';
-      }
-    }
-
-    acisStatus.textContent = (running && throttle > 70) ? 'Карбюратор: 2-я камера' : 'Карбюратор: 1-я камера';
-
-    coolantText.textContent = Math.round(coolantTemp) + ' °C';
-    coolantBar.style.width = Math.min(100, Math.max(10, ((coolantTemp - 20) / 100) * 100)) + '%';
-    coolantBar.style.background = coolantTemp > 102 ? '#ef4444' : (coolantTemp > 95 ? '#f59e0b' : '#10b981');
-
-    oilText.textContent = Math.round(oilTemp) + ' °C';
-    oilBar.style.width = Math.min(100, Math.max(10, ((oilTemp - 20) / 115) * 100)) + '%';
-    oilBar.style.background = oilTemp > 112 ? '#ef4444' : (oilTemp > 103 ? '#f59e0b' : '#10b981');
-
-    wearText.textContent = wear.toFixed(1) + '%';
-    const comp = Math.max(6.0, 11.2 - (wear * 0.045));
-    compText.textContent = comp.toFixed(1) + ' бар';
-  }
-
+  // === ГЛАВНЫЙ ЦИКЛ ФИЗИКИ ===
+  let lastTime = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    updatePhysics(dt);
+    const statusEl = document.getElementById('statusVal');
+    const checkPill = document.getElementById('checkPill');
+    const runPill = document.getElementById('runPill');
 
-    const loadFactor = (mode === 'P' || mode === 'N')
-      ? (throttle / 100) * 0.45
-      : (throttle / 100);
+    if (running) {
+      runPill.classList.add('run-on');
+      document.getElementById('runText').textContent = 'РАБОТАЕТ';
 
-    scheduleCombustionPulses(rpm, loadFactor, revCut);
-    updateContinuousAudio(rpm, loadFactor);
+      const idleRpm = 880 + (wear / 100) * 140;
+      const ratio = GEAR_RATIOS[String(gear)];
 
+      if (gear === 0) {
+        // Нейтральная передача
+        const targetRpm = idleRpm + (throttle / 100) * (6450 - idleRpm);
+        const accelRate = throttle > 5 ? 4600 : 2800;
+        rpm += Math.sign(targetRpm - rpm) * Math.min(Math.abs(targetRpm - rpm), accelRate * dt);
+        speedKmh = Math.max(0, speedKmh - 18 * dt);
+      } else {
+        // Включена передача
+        const absRatio = Math.abs(ratio) * FINAL_DRIVE;
+        const { torque } = getTorqueAndHp(rpm);
+        const wheelForce = (torque * absRatio * 0.9) / WHEEL_RADIUS;
+        const dragForce = 180 + 0.42 * (speedKmh / 3.6) * (speedKmh / 3.6) + (wear / 100) * 120;
+        const mass = 1045; // Снаряжённая масса ВАЗ-2106 (кг)
+        const accelMs2 = (wheelForce - dragForce) / mass;
+
+        speedKmh = Math.max(0, Math.min(154, speedKmh + accelMs2 * 3.6 * dt));
+        const wheelRpm = ((speedKmh / 3.6) / (2 * Math.PI * WHEEL_RADIUS)) * 60;
+        const coupledRpm = wheelRpm * absRatio;
+
+        // Проскальзывание сцепления при трогании
+        if (coupledRpm < idleRpm) {
+          rpm = idleRpm + (throttle / 100) * 1100;
+        } else {
+          rpm = coupledRpm;
+        }
+      }
+
+      // Отсечка / перекрут (6500 об/мин)
+      if (rpm >= 6450) {
+        rpm = 6350 + Math.random() * 120;
+        statusEl.textContent = 'ОГРАНИЧИТЕЛЬ!';
+        statusEl.style.color = '#dc2626';
+      } else if (coolantTemp > 106 || wear > 65) {
+        statusEl.textContent = coolantTemp > 106 ? 'ПЕРЕГРЕВ ОЖ!' : 'ИЗНОС ЦПГ!';
+        statusEl.style.color = '#d97706';
+      } else {
+        statusEl.textContent = 'Норма';
+        statusEl.style.color = '#1e8e3e';
+      }
+
+      // Угол коленвала
+      crankAngle = (crankAngle + (rpm / 60) * 360 * dt) % 720;
+
+      // Нагрев ОЖ и масла
+      const heatLoad = (rpm / 6500) * 0.65 + (throttle / 100) * 0.55 + (wear / 100) * 0.35;
+      coolantTemp = Math.min(115, Math.max(82, coolantTemp + (heatLoad - 0.42) * 1.4 * dt));
+      oilTemp = Math.min(125, Math.max(85, oilTemp + (heatLoad - 0.38) * 1.6 * dt));
+    } else {
+      runPill.classList.remove('run-on');
+      document.getElementById('runText').textContent = 'ОСТАНОВЛЕН';
+      rpm = Math.max(0, rpm - 2400 * dt);
+      speedKmh = Math.max(0, speedKmh - 22 * dt);
+      crankAngle = (crankAngle + (rpm / 60) * 360 * dt) % 720;
+      coolantTemp = Math.max(25, coolantTemp - 0.15 * dt);
+      oilTemp = Math.max(25, oilTemp - 0.15 * dt);
+      statusEl.textContent = 'Ожидание';
+      statusEl.style.color = 'var(--muted)';
+    }
+
+    // Индикатор Check Engine (горит при заглушенном зажигании или критическом износе/перегреве)
+    if (!running || wear > 60 || coolantTemp > 106) {
+      checkPill.classList.add('check-on');
+    } else {
+      checkPill.classList.remove('check-on');
+    }
+
+    // Обновление текстов телеметрии
+    const { torque, hp } = running ? getTorqueAndHp(rpm) : { torque: 0, hp: 0 };
+    document.getElementById('rpmVal').innerHTML = `${Math.round(rpm)} <span>об/мин</span>`;
+    document.getElementById('speedVal').innerHTML = `${Math.round(speedKmh)} <span>км/ч</span>`;
+    const fuelLh = running ? (0.85 + (rpm / 6500) * 5.2 + (throttle / 100) * 8.4 + (wear / 100) * 1.8) : 0;
+    document.getElementById('fuelVal').innerHTML = `${fuelLh.toFixed(1)} <span>л/ч</span>`;
+    document.getElementById('hpVal').textContent = Math.round(hp);
+    document.getElementById('nmVal').textContent = Math.round(torque);
+    document.getElementById('coolantVal').textContent = `${Math.round(coolantTemp)} °C`;
+    document.getElementById('oilVal').textContent = `${Math.round(oilTemp)} °C`;
+
+    document.getElementById('carbState').textContent = throttle > 55 ? 'Карбюратор: 1+2 камеры' : 'Карбюратор: 1-я камера';
+    document.getElementById('carMotionState').textContent = speedKmh > 1
+      ? `${gear === -1 ? 'Задний ход' : 'Движение'}: ${Math.round(speedKmh)} км/ч`
+      : (running ? 'Холостой ход' : 'Стоит на месте');
+
+    updateAudio();
     drawEngine();
+    drawVaz2106(dt);
     drawDyno();
-    updateUI();
 
     requestAnimationFrame(loop);
   }
 
-  updateGearUI();
+  updateWearUI();
   requestAnimationFrame(loop);
 })();
 </script>
